@@ -1,0 +1,3093 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ABE RACE — Arena Balap Edukasi Bahasa Indonesia | Abdul Harun, S.Pd</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Three.js (3D Engine) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- PeerJS (WebRTC Real-time P2P Gratis untuk GitHub Pages) -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+  <!-- PDF.js (Ekstraksi Teks Materi PDF di Browser) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- SheetJS (Ekspor Rekap Nilai ke Excel .xlsx) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- jsPDF & AutoTable (Ekspor Laporan Nilai Siap Print A4 PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --crimson: #be123c;
+      --gold: #f59e0b;
+      --electric: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    .animate-glow {
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    .animate-shake {
+      animation: shakeHit 0.45s ease-in-out;
+    }
+
+    .racing-stripe {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #be123c,
+        #be123c 12px,
+        #ffffff 12px,
+        #ffffff 24px
+      );
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    #raceCanvasContainer canvas,
+    #previewCanvasContainer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Speed Lines Overlay saat Turbo Boost */
+    .nitro-vignette {
+      box-shadow: inset 0 0 90px rgba(245, 158, 11, 0.65);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== SCREEN 1: HOME / BERANDA UTAMA ==================== -->
+  <section id="screenHome" class="min-h-screen flex flex-col justify-between relative overflow-hidden">
+    <!-- Dekorasi Latar Sporty -->
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-96 h-96 bg-rose-100 rounded-full blur-3xl opacity-70"></div>
+      <div class="absolute top-1/2 -left-24 w-80 h-80 bg-sky-100 rounded-full blur-3xl opacity-70"></div>
+      <div class="absolute bottom-0 inset-x-0 h-3 racing-stripe opacity-80"></div>
+    </div>
+
+    <!-- Header Atas -->
+    <header class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-700 to-rose-950 text-white flex items-center justify-center font-display text-xl shadow-lg shadow-rose-900/25 border-2 border-amber-400">
+          ABE
+        </div>
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 block">Media Pembelajaran Interaktif Bahasa Indonesia</span>
+          <span class="text-sm font-extrabold text-slate-800">Guru Bahasa Indonesia: <span class="text-rose-700">Abdul Harun, S.Pd</span></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 bg-white/95 backdrop-blur border border-slate-200 px-3.5 py-1.5 rounded-full shadow-sm text-xs font-bold text-slate-600">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>35 Siswa Real-Time • 5 Lintasan • 16 Kendaraan 3D HD</span>
+      </div>
+    </header>
+
+    <!-- Konten Hero Beranda -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center max-w-5xl mx-auto px-4 sm:px-6 py-7 text-center">
+      <!-- Badge Identitas Guru -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold mb-4 shadow-sm animate-float">
+        <span>🏁</span>
+        <span>EDISI PEMBELAJARAN BAHASA INDONESIA • ABDUL HARUN, S.Pd</span>
+        <span>🏆</span>
+      </div>
+
+      <!-- Judul Utama ABE RACE -->
+      <h1 class="font-display text-5xl sm:text-7xl md:text-8xl tracking-tight leading-none mb-3">
+        <span class="text-rose-700 drop-shadow-sm">ABE</span>
+        <span class="bg-gradient-to-r from-slate-900 via-sky-800 to-blue-700 bg-clip-text text-transparent"> RACE</span>
+      </h1>
+
+      <p class="text-base sm:text-xl font-extrabold text-slate-800 mb-2">
+        Arena Balap Edukasi 3D — Mata Pelajaran Bahasa Indonesia
+      </p>
+
+      <p class="text-xs sm:text-base text-slate-500 max-w-2xl mb-7 leading-relaxed">
+        Unggah materi <strong class="text-slate-800">PDF</strong>, pilih <strong class="text-rose-700">5 lintasan 3D spektakuler</strong>, dan ajak hingga <strong class="text-sky-700">35 siswa</strong> beradu kecepatan sambil menjawab kuis Bahasa Indonesia secara real-time!
+      </p>
+
+      <!-- 3 Kartu Pilihan Mode Utama -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 w-full max-w-4xl mb-7">
+        <!-- Mode Guru -->
+        <button onclick="openTeacherSetup()" class="group text-left bg-white hover:bg-rose-50/60 border-2 border-slate-200 hover:border-rose-600 rounded-3xl p-6 shadow-md hover:shadow-xl transition-all duration-200 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-rose-100/60 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110"></div>
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-rose-700 text-white flex items-center justify-center text-2xl mb-4 shadow-md shadow-rose-700/20">
+              👨‍🏫
+            </div>
+            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full mb-2">Host Kelas (Guru)</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-1.5">Mode Guru</h2>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              Pilih <strong>1 dari 5 lintasan balap</strong>, unggah materi <strong>PDF</strong> untuk kuis otomatis, pantau layar proyektor, & cetak rekap nilai <strong>PDF/Excel</strong>.
+            </p>
+          </div>
+          <div class="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-rose-700 group-hover:translate-x-1 transition-transform">
+            <span>Buka Panel Guru</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <!-- Mode Siswa -->
+        <button onclick="openStudentJoin()" class="group text-left bg-white hover:bg-sky-50/60 border-2 border-slate-200 hover:border-sky-600 rounded-3xl p-6 shadow-md hover:shadow-xl transition-all duration-200 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-sky-100/60 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110"></div>
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-sky-600 text-white flex items-center justify-center text-2xl mb-4 shadow-md shadow-sky-600/20">
+              🏎️
+            </div>
+            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full mb-2">Pembalap (Siswa)</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-1.5">Mode Siswa</h2>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              Masukkan <strong>Kode Room</strong> dari Bapak <strong>Abdul Harun, S.Pd</strong>, pilih 1 dari <strong>16 kendaraan 3D HD</strong> di garasi, dan menangkan balapan!
+            </p>
+          </div>
+          <div class="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-sky-600 group-hover:translate-x-1 transition-transform">
+            <span>Gabung ke Lintasan</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <!-- Mode Simulasi Cepat -->
+        <button onclick="openDemoTrackPicker()" class="group text-left bg-gradient-to-br from-amber-50 to-orange-50 hover:from-amber-100/80 hover:to-orange-100/80 border-2 border-amber-300 hover:border-amber-500 rounded-3xl p-6 shadow-md hover:shadow-xl transition-all duration-200 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-amber-200/50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110"></div>
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl mb-4 shadow-md shadow-amber-500/20">
+              ⚡
+            </div>
+            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-amber-900 bg-amber-200 px-2.5 py-0.5 rounded-full mb-2">Simulasi Instan</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-1.5">Mode Simulasi Cepat</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Uji coba langsung <strong>5 lintasan balap</strong> melawan 8 bot siswa, tes kuis checkpoint, dan lihat format laporan nilai <strong>PDF/Excel</strong>.
+            </p>
+          </div>
+          <div class="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-amber-800 group-hover:translate-x-1 transition-transform">
+            <span>Pilih Lintasan & Uji Coba</span>
+            <span>→</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Strip Fitur Ringkas -->
+      <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-xs font-bold text-slate-600">
+        <span class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm">🗺️ 5 Lintasan 3D Pilihan Guru</span>
+        <span class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm">🏎️ 16 Kendaraan 3D Kualitas HD</span>
+        <span class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm">📄 Auto-Kuis dari Materi PDF</span>
+        <span class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm">🖨️ Rekap Nilai PDF & Excel</span>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 text-center py-4 text-xs text-slate-500 font-semibold">
+      ABE RACE © 2026 • Guru Bahasa Indonesia: <strong class="text-slate-700">Abdul Harun, S.Pd</strong>
+    </footer>
+  </section>
+
+  <!-- ==================== MODAL PILIH LINTASAN UNTUK SIMULASI CEPAT ==================== -->
+  <div id="demoTrackModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-3xl p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-display text-xl text-slate-900">Pilih Lintasan Simulasi Cepat</h3>
+          <p class="text-xs text-slate-500">Uji coba 1 dari 5 sirkuit 3D ABE RACE melawan 8 pembalap AI</p>
+        </div>
+        <button onclick="closeDemoTrackModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      </div>
+      <div id="demoTrackList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <!-- Diisi oleh JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: TEACHER LOBBY, TRACK SELECTOR & PDF GENERATOR ==================== -->
+  <section id="screenTeacherLobby" class="hidden min-h-screen flex flex-col bg-slate-50">
+    <!-- Top Bar Guru -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 sm:px-6 py-3.5 shadow-sm">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="backToHome()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            ← Beranda
+          </button>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display text-xl sm:text-2xl text-rose-700">ABE RACE</span>
+              <span class="text-xs font-extrabold bg-rose-100 text-rose-800 px-2.5 py-0.5 rounded-full">Panel Guru</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-500">Guru Bahasa Indonesia: <strong class="text-slate-800">Abdul Harun, S.Pd</strong></p>
+          </div>
+        </div>
+
+        <!-- Kode Room Box -->
+        <div class="flex items-center gap-2 sm:gap-3 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow-md">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold block">KODE ROOM SISWA</span>
+            <span id="teacherRoomCodeDisplay" class="font-display text-xl sm:text-2xl tracking-widest text-white">MEMUAT...</span>
+          </div>
+          <button onclick="copyRoomLink()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow">
+            <span>📋</span>
+            <span class="hidden sm:inline">Salin Link</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Guru -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Kolom Kiri (7 cols): Pilih 5 Lintasan, Unggah PDF & Bank Soal -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- 1. PEMILIHAN 5 LINTASAN BALAP (KHUSUS GURU) -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-base">🗺️</span>
+                <span>1. Pilih Lintasan Balap 3D (Khusus Guru)</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Siswa akan otomatis berlomba di lintasan yang Bapak pilih.</p>
+            </div>
+            <span class="text-[11px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">5 Sirkuit Tersedia</span>
+          </div>
+
+          <div id="teacherTrackSelectorGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- 5 Kartu Lintasan dirender oleh JS -->
+          </div>
+        </div>
+
+        <!-- 2. UNGGAH PDF & PENGATURAN KUIS -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="mb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-base">📄</span>
+              <span>2. Unggah Materi Bahasa Indonesia (PDF)</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Unggah file PDF materi ajar untuk membuat soal pilihan ganda otomatis, atau gunakan bank soal bawaan.
+            </p>
+          </div>
+
+          <label for="pdfFileInput" class="block cursor-pointer border-2 border-dashed border-rose-300 hover:border-rose-600 bg-rose-50/40 hover:bg-rose-50 rounded-2xl p-4 text-center transition">
+            <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event)" />
+            <div class="text-2xl mb-1">📂</div>
+            <p class="text-sm font-bold text-slate-800" id="pdfStatusTitle">Klik di sini untuk memilih file PDF Materi</p>
+            <p class="text-xs text-slate-500 mt-0.5" id="pdfStatusSub">Format .PDF (Teks eksposisi, puisi, LHO, berita, kaidah kebahasaan, dll.)</p>
+          </label>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Jumlah Checkpoint Kuis</label>
+              <select id="checkpointCountSelect" onchange="updateRaceSettings()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:border-rose-600">
+                <option value="5">5 Checkpoint (Cepat ~2 Menit)</option>
+                <option value="8" selected>8 Checkpoint (Standar ~3 Menit)</option>
+                <option value="10">10 Checkpoint (Tantangan ~4 Menit)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Jawab Per Soal</label>
+              <select id="questionTimerSelect" onchange="updateRaceSettings()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:border-rose-600">
+                <option value="12">12 Detik (Kilat)</option>
+                <option value="15" selected>15 Detik (Normal)</option>
+                <option value="20">20 Detik (Santai)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. BANK SOAL OTOMATIS & EDITOR -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm flex-1 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <span>🧠</span>
+                <span>3. Bank Soal Kuis (<span id="totalQuestionsCount">0</span> Soal)</span>
+              </h3>
+              <p class="text-xs text-slate-500" id="activeMaterialLabel">Sumber: Materi Bawaan Bahasa Indonesia (Siap Pakai)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openAddQuestionModal()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition">
+                + Tambah Soal
+              </button>
+              <button onclick="resetToDefaultQuestions()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div id="teacherQuestionsList" class="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan (5 cols): Daftar Siswa di Lobi & Tombol Mulai -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <span>🏎️</span>
+                  <span>Siswa di Garis Start</span>
+                </h2>
+                <p class="text-xs text-slate-500">Kapasitas hingga 35 siswa real-time</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-sm">
+                <span id="lobbyPlayerCount">0</span> / 35
+              </span>
+            </div>
+
+            <!-- Info Lintasan Terpilih & Cara Gabung -->
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-4 text-xs text-amber-950 space-y-1.5">
+              <p class="font-extrabold flex items-center justify-between">
+                <span>🗺️ Lintasan Aktif:</span>
+                <span id="lobbyActiveTrackName" class="bg-white px-2 py-0.5 rounded-lg border border-amber-300 text-rose-700">Sirkuit Nusantara Pesisir</span>
+              </p>
+              <p>Bagikan Kode Room: <strong id="lobbyCodeInline" class="font-mono text-sm bg-white px-1.5 py-0.5 rounded border border-amber-300">------</strong> kepada siswa.</p>
+              <div class="pt-1 flex items-center gap-2">
+                <button onclick="addSimulatedBotToLobby()" class="px-2.5 py-1 rounded-lg bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-bold text-[11px] transition">
+                  + Tambah Bot Uji Coba
+                </button>
+                <span class="text-[11px] text-amber-700">(Opsional untuk uji coba)</span>
+              </div>
+            </div>
+
+            <!-- Grid Pemain Bergabung -->
+            <div id="lobbyPlayersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+              <!-- Diisi dinamis -->
+            </div>
+          </div>
+
+          <!-- Tombol Mulai Balapan -->
+          <div class="pt-5 mt-5 border-t border-slate-100">
+            <button id="btnStartRace" onclick="teacherStartRace()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 hover:from-rose-800 hover:to-amber-700 text-white font-display text-xl tracking-wide shadow-lg shadow-rose-700/30 transition transform active:scale-[0.99] flex items-center justify-center gap-3 animate-glow">
+              <span>🚦</span>
+              <span>MULAI BALAPAN ABE RACE!</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 3: STUDENT JOIN & 16 VEHICLE HD GARAGE ==================== -->
+  <section id="screenStudentJoin" class="hidden min-h-screen flex flex-col bg-slate-50">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 sm:px-6 py-3.5 shadow-sm">
+      <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <button onclick="backToHome()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          ← Beranda
+        </button>
+        <div class="text-center">
+          <span class="font-display text-xl sm:text-2xl text-rose-700">ABE RACE</span>
+          <span class="hidden sm:inline text-xs font-bold text-slate-500 ml-2">• Guru: Abdul Harun, S.Pd</span>
+        </div>
+        <div class="w-20"></div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Kolom Kiri (5 cols): Form Data Siswa & Preview 3D HD Kendaraan -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-lg font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+            <span>🪪</span>
+            <span>Identitas Pembalap Siswa</span>
+          </h2>
+
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Kode Room Guru</label>
+                <input type="text" id="inputRoomCode" maxlength="8" placeholder="ABE123" class="w-full uppercase font-mono text-base font-extrabold tracking-widest rounded-2xl border-2 border-slate-300 focus:border-sky-600 px-3.5 py-2.5 focus:outline-none bg-slate-50" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
+                <input type="text" id="inputStudentClass" maxlength="16" placeholder="Contoh: VIII-A" class="w-full text-base font-bold rounded-2xl border-2 border-slate-300 focus:border-sky-600 px-3.5 py-2.5 focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap Siswa</label>
+              <input type="text" id="inputStudentName" maxlength="26" placeholder="Masukkan nama lengkapmu..." class="w-full text-base font-bold rounded-2xl border-2 border-slate-300 focus:border-sky-600 px-4 py-2.5 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D HD Live Preview Kendaraan Terpilih -->
+        <div class="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-3xl border-2 border-slate-700 p-4 shadow-xl flex flex-col items-center relative overflow-hidden text-white">
+          <div class="w-full flex items-center justify-between z-10">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full border border-amber-400/30">
+              Showroom 3D HD
+            </span>
+            <span id="selectedVehicleBadge" class="text-xs font-extrabold text-white bg-rose-600 px-2.5 py-1 rounded-full shadow">
+              #1 Jet Car Supersonik
+            </span>
+          </div>
+
+          <!-- Canvas Three.js Preview HD -->
+          <div id="previewCanvasContainer" class="w-full h-56 sm:h-64 my-1 cursor-grab active:cursor-grabbing"></div>
+
+          <div class="w-full text-center z-10 bg-white/10 backdrop-blur rounded-2xl p-3 border border-white/15">
+            <h3 id="selectedVehicleName" class="font-display text-lg text-amber-300">Jet Car Supersonik</h3>
+            <p id="selectedVehicleDesc" class="text-xs text-slate-300 mt-0.5">Mobil roket aerodinamis dengan turbin ganda super cepat.</p>
+          </div>
+
+          <button id="btnJoinRoom" onclick="studentJoinRoom()" class="mt-4 w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-display text-lg tracking-wide shadow-lg shadow-sky-500/30 transition transform active:scale-[0.99]">
+            🏁 MASUK KE LINTASAN BALAP
+          </button>
+
+          <!-- Status Menunggu Mulai dari Guru -->
+          <div id="studentWaitingOverlay" class="hidden mt-4 w-full bg-emerald-950/90 border-2 border-emerald-400 rounded-2xl p-4 text-center">
+            <div class="flex items-center justify-center gap-2 text-emerald-300 font-extrabold text-sm mb-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+              <span>Terhubung! Menunggu Pak Abdul Harun, S.Pd Memulai...</span>
+            </div>
+            <p class="text-xs text-emerald-100">Lintasan: <strong id="studentLobbyTrackBadge" class="text-amber-300">Ditentukan Guru</strong> • Pembalap: <strong id="studentLobbyCount">1</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan (7 cols): Pilihan 16 Karakter Kendaraan -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Pilih Kendaraan Balapmu (16 Model 3D HD)</h2>
+            <p class="text-xs text-slate-500">Klik kendaraan untuk melihat tampilan 3D resolusi tinggi secara langsung.</p>
+          </div>
+        </div>
+
+        <div id="vehicleGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 overflow-y-auto max-h-[560px] pr-1">
+          <!-- 16 Kartu Kendaraan dirender oleh JS -->
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 4: 3D RACE ARENA (GURU PROYEKTOR & SISWA HP) ==================== -->
+  <section id="screenRace" class="hidden fixed inset-0 z-40 bg-slate-900 overflow-hidden flex flex-col">
+    <!-- Canvas 3D Utama -->
+    <div id="raceCanvasContainer" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- Efek Vignette Turbo Boost -->
+    <div id="nitroOverlayEffect" class="hidden absolute inset-0 pointer-events-none nitro-vignette z-10"></div>
+
+    <!-- HUD ATAS -->
+    <div class="relative z-20 pointer-events-none p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2">
+      <!-- Kiri Atas: Info Mode & Lintasan -->
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <div class="bg-white/95 backdrop-blur border border-slate-200 rounded-2xl px-3.5 py-2 shadow-lg flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-rose-700 text-white font-display flex items-center justify-center text-sm shadow">
+            ABE
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="hudRoleBadge" class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">LAYAR UTAMA GURU</span>
+              <span id="hudRoomLabel" class="text-xs font-mono font-bold text-slate-500">ROOM: DEMO</span>
+            </div>
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5" id="hudTrackName">
+              Sirkuit Nusantara Pesisir
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tengah Atas: Progress Bar Lintasan & Checkpoint -->
+      <div class="order-3 md:order-2 w-full md:w-auto md:flex-1 max-w-md mx-auto bg-white/95 backdrop-blur border border-slate-200 rounded-2xl px-4 py-2 shadow-lg">
+        <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+          <span class="text-slate-700" id="hudProgressLabel">Jarak: 0%</span>
+          <span class="text-rose-700" id="hudCheckpointLabel">Checkpoint: 0 / 8</span>
+          <span class="text-sky-700" id="hudTimerLabel">00:00</span>
+        </div>
+        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+          <div id="hudProgressBar" class="h-full bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Kanan Atas: Kontrol Kamera Guru / Skor Siswa -->
+      <div class="order-2 md:order-3 flex items-center gap-2 pointer-events-auto">
+        <!-- Kontrol Khusus Guru -->
+        <div id="teacherRaceControls" class="hidden flex items-center gap-2">
+          <button onclick="cycleTeacherCamera()" class="bg-white/95 hover:bg-white text-slate-900 border border-slate-200 px-3 py-2 rounded-2xl text-xs font-extrabold shadow-lg flex items-center gap-1.5">
+            <span>🎥</span>
+            <span id="teacherCamModeText">Kamera: Pemimpin</span>
+          </button>
+          <button onclick="finishRaceEarly()" class="bg-rose-700 hover:bg-rose-800 text-white px-3.5 py-2 rounded-2xl text-xs font-extrabold shadow-lg">
+            🏁 Akhiri & Rekap
+          </button>
+        </div>
+
+        <!-- Info Peringkat Khusus Siswa -->
+        <div id="studentHudRankBox" class="hidden bg-slate-900/90 text-white px-4 py-2 rounded-2xl shadow-lg border border-slate-700 flex items-center gap-3">
+          <div class="text-center">
+            <span class="text-[10px] text-amber-400 font-bold block">POSISI</span>
+            <span id="hudStudentRank" class="font-display text-xl text-white">#1</span>
+          </div>
+          <div class="h-7 w-px bg-slate-700"></div>
+          <div class="text-center">
+            <span class="text-[10px] text-sky-400 font-bold block">POIN KUIS</span>
+            <span id="hudStudentScore" class="font-display text-xl text-emerald-400">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD LIVE SIDEBAR -->
+    <div id="liveLeaderboardPanel" class="relative z-20 pointer-events-none mt-1 px-3 sm:px-4 flex justify-end">
+      <div class="pointer-events-auto bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3 shadow-xl w-56 sm:w-64 max-h-60 overflow-y-auto">
+        <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-200">
+          <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1">🏆 Klasemen Real-Time</span>
+          <span id="leaderboardTotalRacers" class="text-[10px] font-bold bg-slate-100 px-2 py-0.5 rounded-full text-slate-600">0 Pembalap</span>
+        </div>
+        <div id="liveLeaderboardList" class="space-y-1 text-xs">
+          <!-- Diisi dinamis -->
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUS BOOST / SLOWDOWN BANNER -->
+    <div id="raceStatusBanner" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-5 py-2 rounded-full font-display text-base sm:text-xl tracking-wide shadow-2xl border-2">
+    </div>
+
+    <!-- COUNTDOWN OVERLAY -->
+    <div id="countdownOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center text-white">
+      <p class="text-xs sm:text-base font-extrabold uppercase tracking-widest text-amber-400 mb-1" id="countdownTrackSubtitle">Sirkuit Nusantara Pesisir</p>
+      <p class="text-sm font-bold text-slate-200 mb-2">ABE RACE • Guru: Abdul Harun, S.Pd</p>
+      <div id="countdownNumber" class="font-display text-8xl sm:text-9xl text-white drop-shadow-[0_6px_24px_rgba(245,158,11,0.8)]">3</div>
+    </div>
+
+    <!-- ==================== MODAL KUIS CHECKPOINT PILIHAN GANDA ==================== -->
+    <div id="quizModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+      <div id="quizModalCard" class="bg-white w-full max-w-2xl rounded-3xl border-4 border-amber-400 shadow-2xl overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-rose-700 to-rose-900 text-white px-5 py-3.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">🚩</span>
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 block">CHECKPOINT BAHASA INDONESIA</span>
+              <h3 class="font-display text-base sm:text-lg leading-tight" id="quizCheckpointTitle">Checkpoint #1 — Jawab Benar untuk Turbo!</h3>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-950/40 px-3 py-1.5 rounded-2xl border border-white/20">
+            <span class="text-xs font-bold text-amber-300">WAKTU</span>
+            <span id="quizTimerText" class="font-display text-xl text-white">15s</span>
+          </div>
+        </div>
+
+        <div class="w-full h-2 bg-slate-200">
+          <div id="quizTimerBar" class="h-full bg-amber-500 transition-all duration-100" style="width: 100%"></div>
+        </div>
+
+        <div class="p-5 sm:p-6">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-4">
+            <p id="quizQuestionText" class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed whitespace-pre-line">
+              Memuat pertanyaan...
+            </p>
+          </div>
+
+          <div id="quizOptionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Opsi A, B, C, D -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KONTROL SENTUH BAWAH KHUSUS SISWA -->
+    <div id="studentTouchControls" class="hidden mt-auto relative z-20 p-4 sm:p-6 flex items-end justify-between pointer-events-none">
+      <div class="flex items-center gap-3 pointer-events-auto">
+        <button id="btnSteerLeft"
+          onpointerdown="setSteerInput(-1)" onpointerup="setSteerInput(0)" onpointerleave="setSteerInput(0)"
+          class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/90 active:bg-amber-400 border-2 border-slate-300 shadow-xl flex items-center justify-center text-2xl sm:text-3xl font-black text-slate-800 active:scale-95 transition">
+          ◀
+        </button>
+        <button id="btnSteerRight"
+          onpointerdown="setSteerInput(1)" onpointerup="setSteerInput(0)" onpointerleave="setSteerInput(0)"
+          class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/90 active:bg-amber-400 border-2 border-slate-300 shadow-xl flex items-center justify-center text-2xl sm:text-3xl font-black text-slate-800 active:scale-95 transition">
+          ▶
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3 pointer-events-auto">
+        <div class="bg-slate-900/90 text-white px-4 py-2.5 rounded-2xl border border-slate-700 text-right shadow-xl">
+          <span class="text-[10px] font-bold text-slate-400 block">KECEPATAN</span>
+          <span id="hudSpeedKmh" class="font-display text-xl sm:text-2xl text-amber-400">130</span>
+          <span class="text-xs font-bold text-slate-300">km/j</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 5: PODIUM & REKAP NILAI PDF / EXCEL ==================== -->
+  <section id="screenResults" class="hidden min-h-screen flex flex-col bg-slate-50">
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 shadow-sm">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-rose-700 text-white font-display flex items-center justify-center text-lg">ABE</div>
+          <div>
+            <h1 class="font-display text-xl sm:text-2xl text-slate-900">HASIL AKHIR & REKAP PENILAIAN — ABE RACE</h1>
+            <p class="text-xs font-semibold text-slate-500" id="resultsSubtitle">Guru Bahasa Indonesia: Abdul Harun, S.Pd</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportResultsToExcel()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-emerald-600/20 flex items-center gap-2 transition">
+            <span>📊</span>
+            <span>Download Excel (.xlsx)</span>
+          </button>
+          <button onclick="exportResultsToPDF()" class="px-4 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-rose-700/20 flex items-center gap-2 transition">
+            <span>🖨️</span>
+            <span>Download PDF Siap Print</span>
+          </button>
+          <button onclick="backToHome()" class="px-4 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition">
+            Selesai
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <!-- PODIUM JUARA 1, 2, 3 -->
+      <div class="bg-gradient-to-br from-slate-900 via-rose-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+        <div class="text-center mb-6">
+          <span class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-widest mb-1">
+            🏆 PODIUM JUARA ABE RACE 🏆
+          </span>
+          <h2 class="font-display text-2xl sm:text-3xl text-white">Selamat Kepada Para Juara Bahasa Indonesia!</h2>
+        </div>
+
+        <div id="podiumContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end max-w-4xl mx-auto">
+          <!-- Juara 2, 1, 3 -->
+        </div>
+      </div>
+
+      <!-- TABEL REKAP NILAI LENGKAP -->
+      <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Daftar Nilai Evaluasi Siswa — Mata Pelajaran Bahasa Indonesia</h3>
+            <p class="text-xs text-slate-500">Guru Pengampu: <strong>Abdul Harun, S.Pd</strong> • Nilai dihitung dari ketepatan kuis & ketuntasan lintasan.</p>
+          </div>
+          <span id="resultsDateBadge" class="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1.5 rounded-xl"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b-2 border-slate-200">
+                <th class="py-3 px-3 font-extrabold rounded-tl-xl">Peringkat</th>
+                <th class="py-3 px-3 font-extrabold">Nama Siswa</th>
+                <th class="py-3 px-3 font-extrabold">Kelas</th>
+                <th class="py-3 px-3 font-extrabold">Kendaraan 3D</th>
+                <th class="py-3 px-3 font-extrabold text-center">Dijawab</th>
+                <th class="py-3 px-3 font-extrabold text-center text-emerald-700">Benar</th>
+                <th class="py-3 px-3 font-extrabold text-center text-rose-700">Salah</th>
+                <th class="py-3 px-3 font-extrabold text-center">Akurasi</th>
+                <th class="py-3 px-3 font-extrabold text-center">Waktu</th>
+                <th class="py-3 px-3 font-extrabold text-center rounded-tr-xl bg-amber-50 text-amber-900">Nilai Akhir</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody" class="divide-y divide-slate-100">
+              <!-- Baris nilai siswa -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== MODAL TAMBAH SOAL MANUAL GURU ==================== -->
+  <div id="addQuestionModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-slate-200">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-3">Tambah Soal Pilihan Ganda Manual</h3>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Pertanyaan Bahasa Indonesia</label>
+          <textarea id="newQText" rows="2" class="w-full rounded-xl border border-slate-300 p-2.5 focus:outline-none focus:border-rose-600" placeholder="Tulis pertanyaan di sini..."></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan A</label>
+            <input type="text" id="newQOpt0" class="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="Jawaban A" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan B</label>
+            <input type="text" id="newQOpt1" class="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="Jawaban B" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan C</label>
+            <input type="text" id="newQOpt2" class="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="Jawaban C" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan D</label>
+            <input type="text" id="newQOpt3" class="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="Jawaban D" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Kunci Jawaban Benar</label>
+          <select id="newQCorrect" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold">
+            <option value="0">Pilihan A</option>
+            <option value="1">Pilihan B</option>
+            <option value="2">Pilihan C</option>
+            <option value="3">Pilihan D</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeAddQuestionModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Batal</button>
+        <button onclick="saveManualQuestion()" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-sm">Simpan Soal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const TEACHER_INFO = {
+      name: 'Abdul Harun, S.Pd',
+      subject: 'Bahasa Indonesia'
+    };
+
+    // ==================== 1. DATA 5 LINTASAN BALAP UNIK (KHUSUS PILIHAN GURU) ====================
+    const TRACKS = [
+      {
+        id: 'coastal',
+        name: 'Sirkuit Nusantara Pesisir',
+        icon: '🏝️',
+        desc: 'Jalan raya tepi pantai tropis, laut biru jernih, pasir putih, pohon kelapa & langit senja keemasan.',
+        sky: 0x38bdf8,
+        fog: 0x7dd3fc,
+        ground: 0xfde047, // Pasir pantai keemasan
+        water: 0x0284c7,  // Laut biru tropis
+        road: 0x334155,
+        curbA: 0xf43f5e,
+        curbB: 0xffffff,
+        curveAmp1: 9.5,
+        curveAmp2: 5.5,
+        hillAmp: 1.1,
+        propType: 'palm'
+      },
+      {
+        id: 'mountain',
+        name: 'Lembah Pegunungan Hijau',
+        icon: '🏔️',
+        desc: 'Lintasan berliku membelah hutan pinus, bukit hijau berkabut & jembatan kayu pedesaan.',
+        sky: 0x86efac,
+        fog: 0xbbf7d0,
+        ground: 0x16a34a,
+        road: 0x92400e,
+        curbA: 0xfacc15,
+        curbB: 0x78350f,
+        curveAmp1: 11.0,
+        curveAmp2: 6.5,
+        hillAmp: 1.9,
+        propType: 'pine'
+      },
+      {
+        id: 'cybercity',
+        name: 'Kota Metropolitan Malam',
+        icon: '🌃',
+        desc: 'Sirkuit jalan layang malam hari di tengah gedung pencakar langit & lampu neon futuristik.',
+        sky: 0x090d16,
+        fog: 0x1e1b4b,
+        ground: 0x0f172a,
+        road: 0x1e293b,
+        curbA: 0x06b6d4,
+        curbB: 0xe11d48,
+        curveAmp1: 8.5,
+        curveAmp2: 4.5,
+        hillAmp: 1.4,
+        propType: 'skyscraper'
+      },
+      {
+        id: 'canyon',
+        name: 'Ngarai Gurun Kencana',
+        icon: '🏜️',
+        desc: 'Tebing batu merah menjulang, kaktus gurun, lengkungan batu alam & matahari terik.',
+        sky: 0xfdba74,
+        fog: 0xfed7aa,
+        ground: 0xea580c,
+        road: 0x7c2d12,
+        curbA: 0xfef08a,
+        curbB: 0x9a3412,
+        curveAmp1: 10.5,
+        curveAmp2: 6.0,
+        hillAmp: 1.6,
+        propType: 'canyon'
+      },
+      {
+        id: 'arctic',
+        name: 'Sirkuit Es & Salju Aurora',
+        icon: '❄️',
+        desc: 'Lintasan gletser kutub berlapis es, pinus bersalju & cahaya Aurora Borealis di langit malam.',
+        sky: 0x0f172a,
+        fog: 0x1e3a8a,
+        ground: 0xe2e8f0,
+        road: 0x38bdf8,
+        curbA: 0xffffff,
+        curbB: 0x0284c7,
+        curveAmp1: 10.0,
+        curveAmp2: 5.0,
+        hillAmp: 1.3,
+        propType: 'ice'
+      }
+    ];
+
+    // ==================== 2. DATA 16 KARAKTER KENDARAAN 3D HD ====================
+    const VEHICLES = [
+      { id: 0, name: 'Jet Car Supersonik', icon: '🚀', color: 0xe11d48, accent: 0xfacc15, type: 'jet', desc: 'Mobil roket aerodinamis dengan sayap delta & turbin ganda.' },
+      { id: 1, name: 'Monster Truck Raksasa', icon: '🛻', color: 0x16a34a, accent: 0xf97316, type: 'monster', desc: 'Ban raksasa bergerigi, suspensi tinggi & lampu sorot atap.' },
+      { id: 2, name: 'Mobil Sport GT', icon: '🏎️', color: 0x0284c7, accent: 0xffffff, type: 'sport', desc: 'Coupe balap rendah dengan sayap karbon & garis balap kembar.' },
+      { id: 3, name: 'Mobil Balap NASCAR', icon: '🏁', color: 0xf59e0b, accent: 0x1e293b, type: 'nascar', desc: 'Stock car kekar bernomor balap siap melesat di tikungan.' },
+      { id: 4, name: 'Skuter Vespa Klasik', icon: '🛵', color: 0x14b8a6, accent: 0xfef3c7, type: 'vespa', desc: 'Skuter ikonik bergaya klasik Italia lengkap dengan pengendara.' },
+      { id: 5, name: 'Motor Cruiser Harley', icon: '🏍️', color: 0x1e293b, accent: 0xd97706, type: 'harley', desc: 'Moge cruiser gagah dengan garpu depan panjang & knalpot krom.' },
+      { id: 6, name: 'Formula F1 Turbo', icon: '🏎️', color: 0xdc2626, accent: 0x0f172a, type: 'f1', desc: 'Jet darat sirkuit open-wheel dengan halo kokpit & sayap ganda.' },
+      { id: 7, name: 'Bus Sekolah Turbo', icon: '🚌', color: 0xeab308, accent: 0x1e293b, type: 'bus', desc: 'Bus sekolah kuning ikonik yang dimodifikasi pendorong jet!' },
+      { id: 8, name: 'Mobil Polisi Patroli', icon: '🚓', color: 0x0f172a, accent: 0x3b82f6, type: 'police', desc: 'Interceptor hitam-putih lengkap dengan lampu strobo merah-biru.' },
+      { id: 9, name: 'Truk Pemadam Api', icon: '🚒', color: 0xb91c1c, accent: 0xf8fafc, type: 'firetruck', desc: 'Truk pemadam gagah dengan tangga lipat & meriam air di atap.' },
+      { id: 10, name: 'Jeep Offroad 4x4', icon: '🚙', color: 0x4d7c0f, accent: 0x78350f, type: 'jeep', desc: 'Jeep petualang tangguh dengan ban cadangan belakang & rollbar.' },
+      { id: 11, name: 'Taksi Kota Klasik', icon: '🚕', color: 0xfbbf24, accent: 0x0f172a, type: 'taxi', desc: 'Taksi ekspres dengan motif kotak-kotak & papan lampu TAXI.' },
+      { id: 12, name: 'Motor Superbike GP', icon: '🏍️', color: 0x7c3aed, accent: 0x38bdf8, type: 'superbike', desc: 'Motor balap fairing tajam dengan posisi pengendara aerodinamis.' },
+      { id: 13, name: 'Bajaj Turbo Nusantara', icon: '🛺', color: 0xea580c, accent: 0xfef08a, type: 'bajaj', desc: 'Kendaraan roda tiga legendaris dengan rak atap & knalpot turbo.' },
+      { id: 14, name: 'Mobil Pikap Balap', icon: '🛻', color: 0x2563eb, accent: 0xe2e8f0, type: 'pickup', desc: 'Mobil pikap sport dengan rollbar bak belakang & air-scoop kap.' },
+      { id: 15, name: 'Mobil Cyber Futuristik', icon: '🛸', color: 0x64748b, accent: 0x06b6d4, type: 'cyber', desc: 'Kendaraan masa depan bersudut tajam dengan garis lampu LED neon.' }
+    ];
+
+    // ==================== 3. BANK SOAL BAWAAN BAHASA INDONESIA ====================
+    const DEFAULT_QUESTIONS = [
+      {
+        q: 'Manakah penulisan kata baku yang sesuai dengan kaidah ejaan Bahasa Indonesia yang benar?',
+        options: ['Aktivitas dan apotek', 'Aktifitas dan apotik', 'Aktivitas dan apotik', 'Aktifitas dan apotek'],
+        correct: 0
+      },
+      {
+        q: 'Ide utama yang menjadi dasar pengembangan sebuah paragraf disebut...',
+        options: ['Kalimat penjelas', 'Gagasan pokok', 'Kata penghubung', 'Latar belakang'],
+        correct: 1
+      },
+      {
+        q: 'Majas yang membandingkan benda mati seolah-olah memiliki sifat seperti manusia disebut majas...',
+        options: ['Hiperbola', 'Metafora', 'Personifikasi', 'Simile'],
+        correct: 2
+      },
+      {
+        q: 'Struktur teks eksposisi yang berisi pendapat atau pendirian penulis terhadap suatu topik disebut...',
+        options: ['Argumentasi', 'Penegasan ulang', 'Tesis (pernyataan pendapat)', 'Orientasi'],
+        correct: 2
+      },
+      {
+        q: 'Imbuhan "me-kan" pada kalimat "Ibu membacakan adik cerita rakyat" bermakna...',
+        options: ['Melakukan pekerjaan untuk orang lain', 'Menjadikan sesuatu', 'Mengarah ke suatu tempat', 'Melakukan berulang-ulang'],
+        correct: 0
+      },
+      {
+        q: 'Penulisan tanda baca yang tepat untuk kalimat langsung berikut adalah...',
+        options: ['"Ayo kita belajar bersama," ajak Pak Abdul Harun.', '"Ayo kita belajar bersama", ajak Pak Abdul Harun.', '"Ayo kita belajar bersama." ajak Pak Abdul Harun.', 'Ayo kita belajar bersama, "ajak Pak Abdul Harun."'],
+        correct: 0
+      },
+      {
+        q: 'Sinonim dari kata "akselerasi" dalam konteks bacaan ilmu pengetahuan adalah...',
+        options: ['Perlambatan', 'Percepatan', 'Penghentian', 'Perubahan'],
+        correct: 1
+      },
+      {
+        q: 'Teks yang bertujuan menggambarkan suatu objek secara rinci sehingga pembaca seolah-olah melihat dan merasakannya sendiri disebut teks...',
+        options: ['Narasi', 'Prosedur', 'Deskripsi', 'Argumentasi'],
+        correct: 2
+      },
+      {
+        q: 'Kata hubung (konjungsi) yang menyatakan hubungan sebab-akibat adalah...',
+        options: ['Meskipun, walaupun', 'Sehingga, oleh karena itu', 'Sedangkan, melainkan', 'Lalu, kemudian'],
+        correct: 1
+      },
+      {
+        q: 'Pesan moral atau nilai kebaikan yang ingin disampaikan pengarang kepada pembaca melalui karya sastra disebut...',
+        options: ['Alur', 'Amanat', 'Tokoh', 'Sudut pandang'],
+        correct: 1
+      }
+    ];
+
+    // ==================== 4. GLOBAL STATE APLIKASI ====================
+    const appState = {
+      role: null, // 'teacher' | 'student' | 'demo'
+      roomCode: '',
+      selectedTrackId: 'coastal', // Khusus dipilih Guru
+      materialTitle: 'Materi Bawaan Bahasa Indonesia',
+      questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+      checkpointCount: 8,
+      questionTimer: 15,
+      players: {},
+      localPlayerId: null,
+      selectedVehicleId: 0,
+      raceActive: false,
+      raceStartTime: 0,
+      elapsedSeconds: 0,
+      peer: null,
+      connections: [],
+      hostConn: null,
+      bc: null,
+      currentCheckpointIndex: 0,
+      activeQuizOpen: false,
+      quizInterval: null,
+      steerInput: 0,
+      teacherCamMode: 0
+    };
+
+    const TRACK_LENGTH = 2400;
+
+    function getSelectedTrack() {
+      return TRACKS.find(t => t.id === appState.selectedTrackId) || TRACKS[0];
+    }
+
+    // ==================== 5. TOAST NOTIFICATION ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        warning: 'bg-amber-500 text-slate-950 border-amber-300',
+        error: 'bg-rose-700 text-white border-rose-500'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    // ==================== 6. NAVIGASI LAYAR ====================
+    function showScreen(screenId) {
+      ['screenHome', 'screenTeacherLobby', 'screenStudentJoin', 'screenRace', 'screenResults'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function backToHome() {
+      stopRaceEngine();
+      cleanupNetwork();
+      appState.role = null;
+      appState.players = {};
+      appState.raceActive = false;
+      showScreen('screenHome');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        openStudentJoin();
+        document.getElementById('inputRoomCode').value = roomParam.toUpperCase();
+        showToast(`Kode Room ${roomParam.toUpperCase()} terdeteksi! Silakan isi namamu.`, 'success');
+      }
+      renderVehicleGrid();
+      renderTeacherQuestions();
+      renderTeacherTrackSelector();
+    });
+
+    // ==================== 7. PEMILIHAN 5 LINTASAN (KHUSUS GURU & DEMO) ====================
+    function renderTeacherTrackSelector() {
+      const container = document.getElementById('teacherTrackSelectorGrid');
+      if (!container) return;
+
+      container.innerHTML = TRACKS.map(tr => {
+        const isSelected = tr.id === appState.selectedTrackId;
+        return `
+          <button onclick="selectTeacherTrack('${tr.id}')"
+            class="p-3.5 rounded-2xl border-2 text-left transition flex flex-col justify-between ${isSelected ? 'border-rose-600 bg-rose-50/80 shadow-md' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-white'}">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-2xl">${tr.icon}</span>
+              ${isSelected
+                ? '<span class="text-[10px] font-extrabold bg-rose-700 text-white px-2 py-0.5 rounded-full">DIPILIH</span>'
+                : '<span class="text-[10px] font-bold text-slate-400">Pilih</span>'}
+            </div>
+            <div>
+              <p class="text-xs font-extrabold text-slate-900 leading-snug">${tr.name}</p>
+              <p class="text-[10px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">${tr.desc}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const activeTrack = getSelectedTrack();
+      const badgeEl = document.getElementById('lobbyActiveTrackName');
+      if (badgeEl) badgeEl.textContent = `${activeTrack.icon} ${activeTrack.name}`;
+    }
+
+    function selectTeacherTrack(trackId) {
+      appState.selectedTrackId = trackId;
+      renderTeacherTrackSelector();
+      const tr = getSelectedTrack();
+      broadcastToAllStudents({
+        type: 'TRACK_CHANGED',
+        trackId: tr.id,
+        trackName: `${tr.icon} ${tr.name}`
+      });
+      showToast(`Lintasan dipilih: ${tr.name}`, 'info');
+    }
+
+    function openDemoTrackPicker() {
+      const listEl = document.getElementById('demoTrackList');
+      listEl.innerHTML = TRACKS.map(tr => `
+        <button onclick="startQuickDemoWithTrack('${tr.id}')"
+          class="p-4 rounded-2xl border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50/70 text-left transition flex items-start gap-3 shadow-sm">
+          <span class="text-3xl">${tr.icon}</span>
+          <div>
+            <p class="text-sm font-extrabold text-slate-900">${tr.name}</p>
+            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">${tr.desc}</p>
+          </div>
+        </button>
+      `).join('');
+      document.getElementById('demoTrackModal').classList.remove('hidden');
+    }
+
+    function closeDemoTrackModal() {
+      document.getElementById('demoTrackModal').classList.add('hidden');
+    }
+
+    // ==================== 8. GENERATOR SOAL OTOMATIS DARI PDF ====================
+    async function handlePdfUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const titleEl = document.getElementById('pdfStatusTitle');
+      const subEl = document.getElementById('pdfStatusSub');
+      titleEl.textContent = `⏳ Membaca & Menganalisis: ${file.name}...`;
+      subEl.textContent = 'Mengekstrak teks dan menyusun kuis pilihan ganda Bahasa Indonesia...';
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+
+        const maxPages = Math.min(pdf.numPages, 25);
+        for (let i = 1; i <= maxPages; i++) {
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(item => item.str).join(' ');
+          fullText += ' ' + pageText;
+        }
+
+        const generated = generateIndonesianQuestionsFromText(fullText, file.name);
+        if (generated.length >= 3) {
+          appState.questions = generated;
+          appState.materialTitle = file.name.replace(/\.pdf$/i, '');
+          titleEl.textContent = `✅ Berhasil! ${generated.length} Soal Otomatis Dibuat`;
+          subEl.textContent = `File: ${file.name} (${pdf.numPages} halaman diproses)`;
+          document.getElementById('activeMaterialLabel').textContent = `Sumber PDF: ${file.name}`;
+          renderTeacherQuestions();
+          showToast(`Berhasil membuat ${generated.length} soal kuis dari PDF "${file.name}"!`, 'success');
+        } else {
+          titleEl.textContent = '⚠️ Teks PDF terlalu sedikit, menggunakan soal bawaan';
+          subEl.textContent = 'Pastikan PDF berisi teks (bukan gambar hasil scan tanpa OCR).';
+          showToast('Teks dalam PDF terlalu pendek untuk dibuat soal otomatis.', 'warning');
+        }
+      } catch (err) {
+        console.error(err);
+        titleEl.textContent = '❌ Gagal membaca file PDF';
+        subEl.textContent = 'Coba unggah file PDF lain atau gunakan bank soal bawaan.';
+        showToast('Terjadi kesalahan saat memproses file PDF.', 'error');
+      }
+    }
+
+    function generateIndonesianQuestionsFromText(rawText, fileName) {
+      const cleanText = rawText.replace(/\s+/g, ' ').trim();
+      const sentences = cleanText
+        .split(/(?<=[.!?])\s+/)
+        .map(s => s.trim())
+        .filter(s => s.length >= 45 && s.length <= 210 && /[a-zA-Z]{4,}/.test(s));
+
+      if (sentences.length < 3) return [];
+
+      const stopwords = new Set([
+        'yang', 'dan', 'di', 'ke', 'dari', 'pada', 'dalam', 'untuk', 'dengan', 'adalah',
+        'itu', 'ini', 'atau', 'juga', 'akan', 'sudah', 'telah', 'dapat', 'bisa', 'oleh',
+        'sebagai', 'bahwa', 'karena', 'sehingga', 'namun', 'tetapi', 'sedangkan', 'agar',
+        'supaya', 'jika', 'bila', 'kalau', 'ketika', 'saat', 'setelah', 'sebelum', 'antara',
+        'tersebut', 'mereka', 'kita', 'kami', 'saya', 'anda', 'dia', 'ia', 'nya', 'tidak',
+        'bukan', 'belum', 'sangat', 'lebih', 'paling', 'hanya', 'masih', 'harus', 'perlu',
+        'secara', 'merupakan', 'yaitu', 'yakni', 'misalnya', 'contohnya', 'lainnya', 'satu', 'dua'
+      ]);
+
+      const allWords = cleanText.match(/[A-Za-zÀ-ÿ]{5,}/g) || [];
+      const keywordPool = [...new Set(
+        allWords
+          .map(w => w.toLowerCase())
+          .filter(w => !stopwords.has(w) && w.length >= 5 && w.length <= 16)
+      )];
+
+      const questions = [];
+      const usedSentences = new Set();
+      const shuffledSentences = [...sentences].sort(() => Math.random() - 0.5);
+
+      for (const sentence of shuffledSentences) {
+        if (questions.length >= 15) break;
+        if (usedSentences.has(sentence)) continue;
+
+        const wordsInSentence = sentence.match(/[A-Za-zÀ-ÿ]{5,}/g) || [];
+        const candidates = wordsInSentence.filter(w => !stopwords.has(w.toLowerCase()));
+        if (candidates.length === 0) continue;
+
+        candidates.sort((a, b) => b.length - a.length);
+        const targetWord = candidates[0];
+        const targetLower = targetWord.toLowerCase();
+
+        const regex = new RegExp(`\\b${targetWord}\\b`, 'i');
+        const blankedSentence = sentence.replace(regex, '___________');
+        if (blankedSentence === sentence) continue;
+
+        const distractors = keywordPool
+          .filter(w => w !== targetLower && Math.abs(w.length - targetLower.length) <= 4)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+
+        if (distractors.length < 3) continue;
+
+        const isCapitalized = targetWord[0] === targetWord[0].toUpperCase();
+        const formatWord = (w) => isCapitalized ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+
+        const optionsRaw = [
+          formatWord(targetLower),
+          formatWord(distractors[0]),
+          formatWord(distractors[1]),
+          formatWord(distractors[2])
+        ];
+
+        const indexedOptions = optionsRaw.map((opt, idx) => ({ opt, isCorrect: idx === 0 }));
+        indexedOptions.sort(() => Math.random() - 0.5);
+        const correctIndex = indexedOptions.findIndex(item => item.isCorrect);
+
+        questions.push({
+          q: `Lengkapilah bagian rumpang berdasarkan materi "${fileName.replace(/\.pdf$/i, '')}" berikut:\n"${blankedSentence}"`,
+          options: indexedOptions.map(i => i.opt),
+          correct: correctIndex
+        });
+
+        usedSentences.add(sentence);
+      }
+
+      return questions;
+    }
+
+    function renderTeacherQuestions() {
+      const container = document.getElementById('teacherQuestionsList');
+      if (!container) return;
+      document.getElementById('totalQuestionsCount').textContent = appState.questions.length;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      container.innerHTML = appState.questions.map((item, idx) => `
+        <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white transition">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <p class="text-xs font-bold text-slate-900 whitespace-pre-line">
+              <span class="inline-block bg-rose-700 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-lg mr-1">Soal ${idx + 1}</span>
+              ${escapeHtml(item.q)}
+            </p>
+            <button onclick="deleteQuestion(${idx})" class="text-slate-400 hover:text-rose-600 text-xs font-bold px-1.5" title="Hapus soal">✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
+            ${item.options.map((opt, oIdx) => `
+              <div class="px-2 py-1 rounded-lg border ${oIdx === item.correct ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 text-slate-600'}">
+                <span class="font-extrabold mr-1">${letters[oIdx]}.</span> ${escapeHtml(opt)}
+                ${oIdx === item.correct ? ' ✓' : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteQuestion(index) {
+      if (appState.questions.length <= 3) {
+        showToast('Minimal harus tersedia 3 soal dalam bank soal.', 'warning');
+        return;
+      }
+      appState.questions.splice(index, 1);
+      renderTeacherQuestions();
+    }
+
+    function resetToDefaultQuestions() {
+      appState.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      appState.materialTitle = 'Materi Bawaan Bahasa Indonesia';
+      document.getElementById('activeMaterialLabel').textContent = 'Sumber: Materi Bawaan Bahasa Indonesia (Siap Pakai)';
+      document.getElementById('pdfStatusTitle').textContent = 'Klik di sini untuk memilih file PDF Materi';
+      renderTeacherQuestions();
+      showToast('Bank soal dikembalikan ke materi bawaan Bahasa Indonesia.', 'info');
+    }
+
+    function openAddQuestionModal() {
+      document.getElementById('addQuestionModal').classList.remove('hidden');
+    }
+
+    function closeAddQuestionModal() {
+      document.getElementById('addQuestionModal').classList.add('hidden');
+    }
+
+    function saveManualQuestion() {
+      const q = document.getElementById('newQText').value.trim();
+      const opts = [
+        document.getElementById('newQOpt0').value.trim(),
+        document.getElementById('newQOpt1').value.trim(),
+        document.getElementById('newQOpt2').value.trim(),
+        document.getElementById('newQOpt3').value.trim()
+      ];
+      const correct = parseInt(document.getElementById('newQCorrect').value, 10);
+
+      if (!q || opts.some(o => !o)) {
+        showToast('Harap isi pertanyaan dan keempat pilihan jawaban.', 'warning');
+        return;
+      }
+
+      appState.questions.push({ q, options: opts, correct });
+      renderTeacherQuestions();
+      closeAddQuestionModal();
+      document.getElementById('newQText').value = '';
+      [0, 1, 2, 3].forEach(i => document.getElementById(`newQOpt${i}`).value = '');
+      showToast('Soal baru berhasil ditambahkan!', 'success');
+    }
+
+    function updateRaceSettings() {
+      appState.checkpointCount = parseInt(document.getElementById('checkpointCountSelect').value, 10);
+      appState.questionTimer = parseInt(document.getElementById('questionTimerSelect').value, 10);
+    }
+
+    // ==================== 9. MULTIPLAYER REAL-TIME (PEERJS + BROADCAST CHANNEL) ====================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'ABE';
+      for (let i = 0; i < 3; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function cleanupNetwork() {
+      if (appState.peer) {
+        try { appState.peer.destroy(); } catch (e) {}
+        appState.peer = null;
+      }
+      if (appState.bc) {
+        try { appState.bc.close(); } catch (e) {}
+        appState.bc = null;
+      }
+      appState.connections = [];
+      appState.hostConn = null;
+    }
+
+    function openTeacherSetup() {
+      cleanupNetwork();
+      appState.role = 'teacher';
+      appState.players = {};
+      const code = generateRoomCode();
+      appState.roomCode = code;
+
+      document.getElementById('teacherRoomCodeDisplay').textContent = code;
+      document.getElementById('lobbyCodeInline').textContent = code;
+      showScreen('screenTeacherLobby');
+      renderTeacherTrackSelector();
+      renderLobbyPlayers();
+
+      appState.bc = new BroadcastChannel(`abe_race_${code}`);
+      appState.bc.onmessage = (ev) => handleHostIncomingMessage(ev.data, null);
+
+      try {
+        const peerId = `abe-race-room-${code.toLowerCase()}`;
+        appState.peer = new Peer(peerId);
+
+        appState.peer.on('open', () => {
+          showToast(`Room ${code} aktif! Siap menerima hingga 35 siswa.`, 'success');
+        });
+
+        appState.peer.on('connection', (conn) => {
+          appState.connections.push(conn);
+          conn.on('data', (data) => handleHostIncomingMessage(data, conn));
+          conn.on('close', () => {
+            appState.connections = appState.connections.filter(c => c !== conn);
+          });
+        });
+      } catch (e) {
+        console.warn('PeerJS fallback ke mode lokal', e);
+      }
+    }
+
+    function handleHostIncomingMessage(msg, conn) {
+      if (!msg || !msg.type) return;
+
+      if (msg.type === 'JOIN_REQUEST') {
+        const currentCount = Object.keys(appState.players).length;
+        if (currentCount >= 35) {
+          if (conn) conn.send({ type: 'ROOM_FULL' });
+          return;
+        }
+        const playerObj = {
+          id: msg.playerId,
+          name: msg.name,
+          studentClass: msg.studentClass || '-',
+          vehicleId: msg.vehicleId,
+          isBot: false,
+          progress: 0,
+          laneX: ((currentCount % 7) - 3) * 1.4,
+          speed: 0,
+          score: 0,
+          correct: 0,
+          wrong: 0,
+          finished: false,
+          finishTime: null,
+          statusEffect: 'normal'
+        };
+        appState.players[msg.playerId] = playerObj;
+        renderLobbyPlayers();
+
+        const tr = getSelectedTrack();
+        broadcastToAllStudents({
+          type: 'LOBBY_UPDATE',
+          players: appState.players,
+          count: Object.keys(appState.players).length,
+          trackName: `${tr.icon} ${tr.name}`
+        });
+        showToast(`${msg.name} (${playerObj.studentClass}) bergabung ke lintasan!`, 'info');
+      }
+
+      if (msg.type === 'STUDENT_TELEMETRY') {
+        const p = appState.players[msg.playerId];
+        if (p) {
+          p.progress = msg.progress;
+          p.laneX = msg.laneX;
+          p.speed = msg.speed;
+          p.score = msg.score;
+          p.correct = msg.correct;
+          p.wrong = msg.wrong;
+          p.finished = msg.finished;
+          p.finishTime = msg.finishTime;
+          p.statusEffect = msg.statusEffect;
+        }
+      }
+    }
+
+    function broadcastToAllStudents(payload) {
+      if (appState.bc) {
+        appState.bc.postMessage(payload);
+      }
+      appState.connections.forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (e) {}
+        }
+      });
+    }
+
+    function copyRoomLink() {
+      const url = `${window.location.origin}${window.location.pathname}?room=${appState.roomCode}`;
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Link Room & Kode (${appState.roomCode}) berhasil disalin!`, 'success');
+    }
+
+    function addSimulatedBotToLobby() {
+      const count = Object.keys(appState.players).length;
+      if (count >= 35) {
+        showToast('Kapasitas maksimal 35 pembalap sudah penuh!', 'warning');
+        return;
+      }
+      const botNames = ['Budi Santoso', 'Siti Aminah', 'Rizky Pratama', 'Dewi Lestari', 'Andi Wijaya', 'Nadia Putri', 'Fajar Nugroho', 'Rina Kartika', 'Dimas Saputra', 'Ayu Wulandari'];
+      const classes = ['VIII-A', 'VIII-B', 'VIII-C'];
+      const name = botNames[count % botNames.length] + ` #${count + 1}`;
+      const id = 'bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      appState.players[id] = {
+        id,
+        name,
+        studentClass: classes[count % classes.length],
+        vehicleId: count % VEHICLES.length,
+        isBot: true,
+        progress: 0,
+        laneX: ((count % 7) - 3) * 1.4,
+        speed: 0,
+        score: 0,
+        correct: 0,
+        wrong: 0,
+        finished: false,
+        finishTime: null,
+        statusEffect: 'normal'
+      };
+      renderLobbyPlayers();
+    }
+
+    function renderLobbyPlayers() {
+      const list = Object.values(appState.players);
+      document.getElementById('lobbyPlayerCount').textContent = list.length;
+      const grid = document.getElementById('lobbyPlayersGrid');
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-10 text-center border-2 border-dashed border-slate-200 rounded-2xl text-slate-400">
+            <div class="text-3xl mb-2">🏁</div>
+            <p class="text-xs font-bold">Belum ada siswa yang masuk.</p>
+            <p class="text-[11px]">Bagikan Kode Room <strong>${appState.roomCode}</strong> kepada siswa.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map((p, idx) => {
+        const v = VEHICLES[p.vehicleId] || VEHICLES[0];
+        return `
+          <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-sm">
+              ${v.icon}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${idx + 1}. ${escapeHtml(p.name)}</p>
+              <p class="text-[10px] font-semibold text-slate-500 truncate">${escapeHtml(p.studentClass)} • ${v.name}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openStudentJoin() {
+      cleanupNetwork();
+      appState.role = 'student';
+      appState.localPlayerId = 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      showScreen('screenStudentJoin');
+      document.getElementById('studentWaitingOverlay').classList.add('hidden');
+      document.getElementById('btnJoinRoom').classList.remove('hidden');
+      initVehiclePreview3D();
+      selectVehicle(0);
+    }
+
+    function studentJoinRoom() {
+      const code = document.getElementById('inputRoomCode').value.trim().toUpperCase();
+      const name = document.getElementById('inputStudentName').value.trim();
+      const studentClass = document.getElementById('inputStudentClass').value.trim() || 'VIII';
+
+      if (!code || code.length < 4) {
+        showToast('Masukkan Kode Room dari Guru terlebih dahulu!', 'warning');
+        return;
+      }
+      if (!name) {
+        showToast('Masukkan nama lengkapmu terlebih dahulu!', 'warning');
+        return;
+      }
+
+      appState.roomCode = code;
+      const joinPayload = {
+        type: 'JOIN_REQUEST',
+        playerId: appState.localPlayerId,
+        name,
+        studentClass,
+        vehicleId: appState.selectedVehicleId
+      };
+
+      appState.players[appState.localPlayerId] = {
+        id: appState.localPlayerId,
+        name,
+        studentClass,
+        vehicleId: appState.selectedVehicleId,
+        isBot: false,
+        progress: 0,
+        laneX: 0,
+        speed: 0,
+        score: 0,
+        correct: 0,
+        wrong: 0,
+        finished: false,
+        finishTime: null,
+        statusEffect: 'normal'
+      };
+
+      document.getElementById('btnJoinRoom').classList.add('hidden');
+      document.getElementById('studentWaitingOverlay').classList.remove('hidden');
+
+      appState.bc = new BroadcastChannel(`abe_race_${code}`);
+      appState.bc.onmessage = (ev) => handleStudentIncomingMessage(ev.data);
+      appState.bc.postMessage(joinPayload);
+
+      try {
+        appState.peer = new Peer();
+        appState.peer.on('open', () => {
+          const hostPeerId = `abe-race-room-${code.toLowerCase()}`;
+          const conn = appState.peer.connect(hostPeerId, { reliable: true });
+          appState.hostConn = conn;
+
+          conn.on('open', () => {
+            conn.send(joinPayload);
+            showToast(`Berhasil terhubung ke Room ${code}!`, 'success');
+          });
+
+          conn.on('data', (data) => handleStudentIncomingMessage(data));
+        });
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function handleStudentIncomingMessage(msg) {
+      if (!msg || !msg.type) return;
+
+      if (msg.type === 'ROOM_FULL') {
+        showToast('Maaf, Room sudah penuh (maksimal 35 siswa)!', 'error');
+        document.getElementById('btnJoinRoom').classList.remove('hidden');
+        document.getElementById('studentWaitingOverlay').classList.add('hidden');
+      }
+
+      if (msg.type === 'TRACK_CHANGED') {
+        appState.selectedTrackId = msg.trackId;
+        const badge = document.getElementById('studentLobbyTrackBadge');
+        if (badge) badge.textContent = msg.trackName;
+      }
+
+      if (msg.type === 'LOBBY_UPDATE') {
+        appState.players = msg.players;
+        document.getElementById('studentLobbyCount').textContent = msg.count;
+        if (msg.trackName) {
+          document.getElementById('studentLobbyTrackBadge').textContent = msg.trackName;
+        }
+      }
+
+      if (msg.type === 'START_RACE') {
+        appState.questions = msg.questions;
+        appState.checkpointCount = msg.checkpointCount;
+        appState.questionTimer = msg.questionTimer;
+        appState.selectedTrackId = msg.trackId || 'coastal';
+        appState.players = msg.players;
+        beginCountdownAndRace();
+      }
+
+      if (msg.type === 'WORLD_STATE') {
+        Object.keys(msg.players).forEach(pid => {
+          if (pid !== appState.localPlayerId) {
+            appState.players[pid] = msg.players[pid];
+          }
+        });
+      }
+
+      if (msg.type === 'END_RACE') {
+        appState.players = msg.players;
+        showFinalResults();
+      }
+    }
+
+    function teacherStartRace() {
+      if (Object.keys(appState.players).length === 0) {
+        addSimulatedBotToLobby();
+        addSimulatedBotToLobby();
+        addSimulatedBotToLobby();
+        showToast('Ditambahkan 3 pembalap simulasi karena belum ada siswa yang masuk.', 'info');
+      }
+
+      updateRaceSettings();
+      const playerIds = Object.keys(appState.players);
+      playerIds.forEach((pid, idx) => {
+        const col = idx % 7;
+        const row = Math.floor(idx / 7);
+        appState.players[pid].progress = -row * 8;
+        appState.players[pid].laneX = (col - 3) * 1.45;
+        appState.players[pid].speed = 0;
+        appState.players[pid].score = 0;
+        appState.players[pid].correct = 0;
+        appState.players[pid].wrong = 0;
+        appState.players[pid].finished = false;
+        appState.players[pid].finishTime = null;
+        appState.players[pid].statusEffect = 'normal';
+      });
+
+      broadcastToAllStudents({
+        type: 'START_RACE',
+        questions: appState.questions,
+        checkpointCount: appState.checkpointCount,
+        questionTimer: appState.questionTimer,
+        trackId: appState.selectedTrackId,
+        players: appState.players
+      });
+
+      beginCountdownAndRace();
+    }
+
+    function startQuickDemoWithTrack(trackId) {
+      closeDemoTrackModal();
+      cleanupNetwork();
+      appState.role = 'demo';
+      appState.roomCode = 'DEMO';
+      appState.selectedTrackId = trackId;
+      appState.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      appState.materialTitle = 'Materi Bawaan Bahasa Indonesia (Simulasi)';
+      appState.checkpointCount = 5;
+      appState.questionTimer = 15;
+      appState.players = {};
+
+      const myId = 'demo_player';
+      appState.localPlayerId = myId;
+      appState.players[myId] = {
+        id: myId,
+        name: 'Kamu (Pembalap)',
+        studentClass: 'VIII-A',
+        vehicleId: appState.selectedVehicleId,
+        isBot: false,
+        progress: 0,
+        laneX: 0,
+        speed: 0,
+        score: 0,
+        correct: 0,
+        wrong: 0,
+        finished: false,
+        finishTime: null,
+        statusEffect: 'normal'
+      };
+
+      const botNames = ['Budi Santoso', 'Siti Aminah', 'Rizky Pratama', 'Dewi Lestari', 'Andi Wijaya', 'Nadia Putri', 'Fajar Nugroho', 'Rina Kartika'];
+      botNames.forEach((bName, i) => {
+        const bid = `demo_bot_${i}`;
+        const col = (i + 1) % 7;
+        const row = Math.floor((i + 1) / 7);
+        appState.players[bid] = {
+          id: bid,
+          name: bName,
+          studentClass: 'VIII-A',
+          vehicleId: (i + 1) % VEHICLES.length,
+          isBot: true,
+          progress: -row * 8,
+          laneX: (col - 3) * 1.45,
+          speed: 0,
+          score: 0,
+          correct: 0,
+          wrong: 0,
+          finished: false,
+          finishTime: null,
+          statusEffect: 'normal'
+        };
+      });
+
+      beginCountdownAndRace();
+    }
+
+    // ==================== 10. MODEL 3D KENDARAAN KUALITAS TINGGI (HD MULTI-PART & METALLIC) ====================
+    function createVehicleMesh3D(vehicleId) {
+      const v = VEHICLES[vehicleId] || VEHICLES[0];
+      const root = new THREE.Group();
+      const bodyGroup = new THREE.Group(); // Untuk animasi suspensi/guncangan halus
+      root.add(bodyGroup);
+
+      // Material PBR Standar dengan pantulan metalik & kilap
+      const paintMat = new THREE.MeshStandardMaterial({
+        color: v.color,
+        metalness: 0.45,
+        roughness: 0.25
+      });
+      const accentMat = new THREE.MeshStandardMaterial({
+        color: v.accent,
+        metalness: 0.35,
+        roughness: 0.3
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        metalness: 0.85,
+        roughness: 0.15
+      });
+      const darkMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        metalness: 0.3,
+        roughness: 0.7
+      });
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        metalness: 0.9,
+        roughness: 0.1,
+        transparent: true,
+        opacity: 0.85
+      });
+      const headlightMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xfef08a,
+        emissiveIntensity: 1.5
+      });
+      const taillightMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0xdc2626,
+        emissiveIntensity: 1.4
+      });
+
+      const wheels = [];
+      const addDetailedWheel = (x, y, z, radius = 0.38, width = 0.26) => {
+        const wheelGroup = new THREE.Group();
+        wheelGroup.position.set(x, y, z);
+
+        // Ban karet
+        const tireGeo = new THREE.CylinderGeometry(radius, radius, width, 18);
+        tireGeo.rotateZ(Math.PI / 2);
+        const tire = new THREE.Mesh(tireGeo, darkMat);
+        tire.castShadow = true;
+        wheelGroup.add(tire);
+
+        // Velg alloy metalik
+        const rimGeo = new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.02, 12);
+        rimGeo.rotateZ(Math.PI / 2);
+        const rim = new THREE.Mesh(rimGeo, chromeMat);
+        wheelGroup.add(rim);
+
+        // Tutup as roda berwarna aksen
+        const hubGeo = new THREE.CylinderGeometry(radius * 0.25, radius * 0.25, width + 0.04, 10);
+        hubGeo.rotateZ(Math.PI / 2);
+        const hub = new THREE.Mesh(hubGeo, accentMat);
+        wheelGroup.add(hub);
+
+        root.add(wheelGroup);
+        wheels.push(wheelGroup);
+      };
+
+      const isBike = ['vespa', 'harley', 'superbike'].includes(v.type);
+      const isThreeWheeler = v.type === 'bajaj';
+
+      if (isBike) {
+        const r = v.type === 'vespa' ? 0.32 : 0.4;
+        addDetailedWheel(0, r, 0.98, r, 0.2);
+        addDetailedWheel(0, r, -0.98, r, 0.25);
+
+        // Rangka utama & mesin krom
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.48, 1.55), paintMat);
+        frame.position.set(0, 0.66, 0);
+        frame.castShadow = true;
+        bodyGroup.add(frame);
+
+        const engine = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.55), chromeMat);
+        engine.position.set(0, 0.52, 0.1);
+        bodyGroup.add(engine);
+
+        // Knalpot ganda krom
+        [-0.26, 0.26].forEach(ex => {
+          const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.1, 10), chromeMat);
+          pipe.rotation.x = Math.PI / 2;
+          pipe.position.set(ex, 0.45, -0.55);
+          bodyGroup.add(pipe);
+        });
+
+        if (v.type === 'vespa') {
+          const shield = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.78, 0.22), paintMat);
+          shield.position.set(0, 0.78, 0.72);
+          shield.rotation.x = -0.15;
+          bodyGroup.add(shield);
+
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), headlightMat);
+          lamp.position.set(0, 1.18, 0.72);
+          bodyGroup.add(lamp);
+        } else if (v.type === 'harley') {
+          const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), chromeMat);
+          fork.rotation.x = -0.35;
+          fork.position.set(0, 0.85, 0.75);
+          bodyGroup.add(fork);
+
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.07, 0.07), chromeMat);
+          handle.position.set(0, 1.32, 0.6);
+          bodyGroup.add(handle);
+        } else {
+          const fairing = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.85, 8), paintMat);
+          fairing.rotation.x = Math.PI / 2;
+          fairing.position.set(0, 0.78, 0.92);
+          bodyGroup.add(fairing);
+
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.35), glassMat);
+          visor.position.set(0, 1.02, 0.75);
+          visor.rotation.x = 0.4;
+          bodyGroup.add(visor);
+        }
+
+        // Pengendara berjaket & helm balap
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.36), accentMat);
+        torso.position.set(0, 1.12, -0.12);
+        torso.rotation.x = v.type === 'superbike' ? 0.35 : 0.1;
+        bodyGroup.add(torso);
+
+        const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 14), paintMat);
+        helmet.position.set(0, 1.54, -0.04);
+        bodyGroup.add(helmet);
+
+        const helmetVisor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.2), glassMat);
+        helmetVisor.position.set(0, 1.54, 0.16);
+        bodyGroup.add(helmetVisor);
+
+      } else if (isThreeWheeler) {
+        addDetailedWheel(0, 0.34, 1.0, 0.34, 0.22);
+        addDetailedWheel(-0.72, 0.34, -0.78, 0.34, 0.24);
+        addDetailedWheel(0.72, 0.34, -0.78, 0.34, 0.24);
+
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.08, 1.65), paintMat);
+        cabin.position.set(0, 0.88, -0.15);
+        cabin.castShadow = true;
+        bodyGroup.add(cabin);
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.18, 1.72), accentMat);
+        roof.position.set(0, 1.46, -0.15);
+        bodyGroup.add(roof);
+
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.45, 0.08), glassMat);
+        windshield.position.set(0, 1.12, 0.68);
+        bodyGroup.add(windshield);
+
+      } else {
+        // Kendaraan Roda 4 HD
+        const wheelRadius = v.type === 'monster' ? 0.65 : (v.type === 'f1' ? 0.36 : 0.4);
+        const wheelWidth = v.type === 'monster' ? 0.45 : 0.28;
+        const chassisY = v.type === 'monster' ? 1.0 : 0.56;
+
+        addDetailedWheel(-0.85, wheelRadius, 0.98, wheelRadius, wheelWidth);
+        addDetailedWheel(0.85, wheelRadius, 0.98, wheelRadius, wheelWidth);
+        addDetailedWheel(-0.85, wheelRadius, -0.98, wheelRadius, wheelWidth);
+        addDetailedWheel(0.85, wheelRadius, -0.98, wheelRadius, wheelWidth);
+
+        if (v.type === 'jet') {
+          const fuselage = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.54, 2.85), paintMat);
+          fuselage.position.set(0, chassisY, 0);
+          fuselage.castShadow = true;
+          bodyGroup.add(fuselage);
+
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.0, 10), accentMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.position.set(0, chassisY, 1.9);
+          bodyGroup.add(nose);
+
+          // Sayap delta samping
+          const wings = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 1.1), accentMat);
+          wings.position.set(0, chassisY - 0.05, -0.35);
+          bodyGroup.add(wings);
+
+          const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 12), glassMat);
+          canopy.scale.set(1, 0.65, 1.8);
+          canopy.position.set(0, chassisY + 0.32, 0.25);
+          bodyGroup.add(canopy);
+
+          [-0.36, 0.36].forEach(tx => {
+            const turbine = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.75, 12), chromeMat);
+            turbine.rotation.x = Math.PI / 2;
+            turbine.position.set(tx, chassisY + 0.26, -1.4);
+            bodyGroup.add(turbine);
+          });
+        } else if (v.type === 'bus' || v.type === 'firetruck') {
+          const longBody = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.18, 3.0), paintMat);
+          longBody.position.set(0, 0.98, 0);
+          longBody.castShadow = true;
+          bodyGroup.add(longBody);
+
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 3.02), accentMat);
+          stripe.position.set(0, 0.88, 0);
+          bodyGroup.add(stripe);
+
+          const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.48, 0.08), glassMat);
+          frontGlass.position.set(0, 1.22, 1.51);
+          bodyGroup.add(frontGlass);
+
+          if (v.type === 'firetruck') {
+            const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.16, 2.3), chromeMat);
+            ladder.position.set(0, 1.65, -0.15);
+            bodyGroup.add(ladder);
+          }
+        } else if (v.type === 'f1') {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 2.85), paintMat);
+          body.position.set(0, 0.48, 0);
+          body.castShadow = true;
+          bodyGroup.add(body);
+
+          const sidepods = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.36, 1.25), paintMat);
+          sidepods.position.set(0, 0.46, -0.15);
+          bodyGroup.add(sidepods);
+
+          const frontWing = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.1, 0.44), accentMat);
+          frontWing.position.set(0, 0.26, 1.52);
+          bodyGroup.add(frontWing);
+
+          const rearWing = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.14, 0.38), accentMat);
+          rearWing.position.set(0, 0.98, -1.32);
+          bodyGroup.add(rearWing);
+
+          const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), accentMat);
+          helmet.position.set(0, 0.8, 0.05);
+          bodyGroup.add(helmet);
+        } else {
+          // Mobil Sport, NASCAR, Polisi, Taksi, Jeep, Pikap, Cyber, Monster
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.56, 2.65), paintMat);
+          base.position.set(0, chassisY, 0);
+          base.castShadow = true;
+          bodyGroup.add(base);
+
+          // Garis balap di kap mesin
+          const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.58, 2.67), accentMat);
+          hoodStripe.position.set(0, chassisY + 0.01, 0);
+          bodyGroup.add(hoodStripe);
+
+          const cabinLength = v.type === 'pickup' ? 1.02 : 1.38;
+          const cabinZ = v.type === 'pickup' ? 0.28 : -0.1;
+          const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.52, cabinLength), v.type === 'cyber' ? accentMat : glassMat);
+          cabin.position.set(0, chassisY + 0.48, cabinZ);
+          bodyGroup.add(cabin);
+
+          if (['sport', 'nascar'].includes(v.type)) {
+            const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.1, 0.3), accentMat);
+            spoiler.position.set(0, chassisY + 0.58, -1.2);
+            bodyGroup.add(spoiler);
+          }
+          if (['police', 'taxi'].includes(v.type)) {
+            const siren = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.26), accentMat);
+            siren.position.set(0, chassisY + 0.82, -0.1);
+            bodyGroup.add(siren);
+          }
+          if (v.type === 'jeep') {
+            const spareTire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 14), darkMat);
+            spareTire.rotation.x = Math.PI / 2;
+            spareTire.position.set(0, chassisY + 0.25, -1.38);
+            bodyGroup.add(spareTire);
+          }
+        }
+
+        // Lampu Depan & Lampu Rem Belakang
+        [-0.52, 0.52].forEach(lx => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.08), headlightMat);
+          hl.position.set(lx, chassisY + 0.05, 1.34);
+          bodyGroup.add(hl);
+
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.08), taillightMat);
+          tl.position.set(lx, chassisY + 0.05, -1.34);
+          bodyGroup.add(tl);
+        });
+      }
+
+      // Efek Nyala Api Turbo di Knalpot (aktif saat Boost)
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.9 });
+      const turboFlame = new THREE.Mesh(new THREE.ConeGeometry(0.26, 1.2, 8), flameMat);
+      turboFlame.rotation.x = -Math.PI / 2;
+      turboFlame.position.set(0, 0.58, -1.95);
+      turboFlame.visible = false;
+      bodyGroup.add(turboFlame);
+
+      // Antena bendera khas game arcade
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), chromeMat);
+      pole.position.set(-0.58, 1.25, -1.15);
+      bodyGroup.add(pole);
+
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), taillightMat);
+      ball.position.set(-0.58, 1.72, -1.15);
+      bodyGroup.add(ball);
+
+      root.userData = { wheels, bodyGroup, turboFlame };
+      return root;
+    }
+
+    // ==================== 11. 3D VEHICLE GARAGE PREVIEW HD ====================
+    let previewScene, previewCamera, previewRenderer, previewVehicleMesh, previewAnimId;
+
+    function initVehiclePreview3D() {
+      const container = document.getElementById('previewCanvasContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      previewScene = new THREE.Scene();
+      const w = container.clientWidth || 340;
+      const h = container.clientHeight || 240;
+
+      previewCamera = new THREE.PerspectiveCamera(40, w / h, 0.1, 50);
+      previewCamera.position.set(3.0, 2.15, 3.5);
+      previewCamera.lookAt(0, 0.7, 0);
+
+      previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      previewRenderer.setSize(w, h);
+      previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      previewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      previewRenderer.toneMappingExposure = 1.15;
+      container.appendChild(previewRenderer.domElement);
+
+      // Pencahayaan Studio Showroom HD
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.2);
+      previewScene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+      keyLight.position.set(5, 8, 6);
+      previewScene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.8);
+      rimLight.position.set(-5, 4, -5);
+      previewScene.add(rimLight);
+
+      // Podium Showroom Berkilau
+      const platform = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.95, 2.1, 0.18, 32),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.2 })
+      );
+      platform.position.y = -0.09;
+      previewScene.add(platform);
+
+      const neonRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.98, 0.04, 8, 40),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      neonRing.rotation.x = Math.PI / 2;
+      neonRing.position.y = 0.01;
+      previewScene.add(neonRing);
+
+      if (previewAnimId) cancelAnimationFrame(previewAnimId);
+      const animatePreview = () => {
+        if (document.getElementById('screenStudentJoin').classList.contains('hidden')) return;
+        previewAnimId = requestAnimationFrame(animatePreview);
+        if (previewVehicleMesh) {
+          previewVehicleMesh.rotation.y += 0.016;
+          if (previewVehicleMesh.userData.wheels) {
+            previewVehicleMesh.userData.wheels.forEach(wh => { wh.rotation.x += 0.06; });
+          }
+        }
+        previewRenderer.render(previewScene, previewCamera);
+      };
+      animatePreview();
+    }
+
+    function renderVehicleGrid() {
+      const grid = document.getElementById('vehicleGrid');
+      grid.innerHTML = VEHICLES.map(v => `
+        <button onclick="selectVehicle(${v.id})" id="vehCard_${v.id}"
+          class="p-3 rounded-2xl border-2 text-left transition flex flex-col justify-between ${v.id === appState.selectedVehicleId ? 'border-sky-600 bg-sky-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-2xl">${v.icon}</span>
+            <span class="text-[10px] font-extrabold text-slate-400">#${v.id + 1}</span>
+          </div>
+          <div>
+            <p class="text-xs font-extrabold text-slate-900 leading-snug">${v.name}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function selectVehicle(id) {
+      appState.selectedVehicleId = id;
+      const v = VEHICLES[id];
+
+      VEHICLES.forEach(item => {
+        const card = document.getElementById(`vehCard_${item.id}`);
+        if (!card) return;
+        card.className = item.id === id
+          ? 'p-3 rounded-2xl border-2 text-left transition flex flex-col justify-between border-sky-600 bg-sky-50 shadow-md'
+          : 'p-3 rounded-2xl border-2 text-left transition flex flex-col justify-between border-slate-200 bg-white hover:border-slate-300';
+      });
+
+      document.getElementById('selectedVehicleBadge').textContent = `#${v.id + 1} ${v.name}`;
+      document.getElementById('selectedVehicleName').textContent = v.name;
+      document.getElementById('selectedVehicleDesc').textContent = v.desc;
+
+      if (previewScene) {
+        if (previewVehicleMesh) previewScene.remove(previewVehicleMesh);
+        previewVehicleMesh = createVehicleMesh3D(id);
+        previewScene.add(previewVehicleMesh);
+      }
+    }
+
+    // ==================== 12. 3D RACE ENGINE (5 LINTASAN UNIK & HD RENDERING) ====================
+    let raceScene, raceCamera, raceRenderer, raceAnimId;
+    let racerMeshes = {};
+    let checkpointGates = [];
+    let syncTimerInterval = null;
+
+    function getTrackCurveX(z) {
+      const tr = getSelectedTrack();
+      return Math.sin(z * 0.008) * tr.curveAmp1 + Math.cos(z * 0.0035) * tr.curveAmp2;
+    }
+
+    function getTrackHeightY(z) {
+      const tr = getSelectedTrack();
+      return Math.sin(z * 0.012) * tr.hillAmp;
+    }
+
+    function beginCountdownAndRace() {
+      showScreen('screenRace');
+      initRaceScene3D();
+
+      const tr = getSelectedTrack();
+      const isTeacher = appState.role === 'teacher';
+      document.getElementById('teacherRaceControls').classList.toggle('hidden', !isTeacher);
+      document.getElementById('studentHudRankBox').classList.toggle('hidden', isTeacher);
+      document.getElementById('studentTouchControls').classList.toggle('hidden', isTeacher);
+      document.getElementById('hudRoleBadge').textContent = isTeacher ? 'LAYAR UTAMA GURU' : 'PEMBALAP';
+      document.getElementById('hudRoomLabel').textContent = `ROOM: ${appState.roomCode}`;
+      document.getElementById('hudTrackName').textContent = `${tr.icon} ${tr.name}`;
+      document.getElementById('countdownTrackSubtitle').textContent = `${tr.icon} ${tr.name.toUpperCase()}`;
+
+      appState.currentCheckpointIndex = 0;
+      appState.activeQuizOpen = false;
+      appState.steerInput = 0;
+
+      const cdOverlay = document.getElementById('countdownOverlay');
+      const cdNum = document.getElementById('countdownNumber');
+      cdOverlay.classList.remove('hidden');
+
+      let count = 3;
+      cdNum.textContent = count;
+      const cdTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          cdNum.textContent = count;
+        } else if (count === 0) {
+          cdNum.textContent = 'GAS! 🚀';
+        } else {
+          clearInterval(cdTimer);
+          cdOverlay.classList.add('hidden');
+          appState.raceActive = true;
+          appState.raceStartTime = performance.now();
+          startNetworkSyncLoop();
+        }
+      }, 850);
+    }
+
+    function initRaceScene3D() {
+      const container = document.getElementById('raceCanvasContainer');
+      container.innerHTML = '';
+
+      const tr = getSelectedTrack();
+
+      raceScene = new THREE.Scene();
+      raceScene.background = new THREE.Color(tr.sky);
+      raceScene.fog = new THREE.Fog(tr.fog, 65, 220);
+
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      raceCamera = new THREE.PerspectiveCamera(60, w / h, 0.5, 260);
+
+      raceRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      raceRenderer.setSize(w, h);
+      raceRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      raceRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      raceRenderer.toneMappingExposure = 1.1;
+      container.appendChild(raceRenderer.domElement);
+
+      // Pencahayaan 3D Berkualitas Tinggi
+      const hemiLight = new THREE.HemisphereLight(0xffffff, tr.ground, tr.id === 'cybercity' ? 0.8 : 1.15);
+      raceScene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, tr.id === 'cybercity' ? 0.6 : 1.0);
+      dirLight.position.set(25, 45, 20);
+      raceScene.add(dirLight);
+
+      // Hamparan Dasar Dunia
+      const groundGeo = new THREE.PlaneGeometry(700, TRACK_LENGTH + 450);
+      groundGeo.rotateX(-Math.PI / 2);
+      const groundMat = new THREE.MeshStandardMaterial({ color: tr.ground, roughness: 0.85, metalness: 0.05 });
+      const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.position.set(0, -2.5, TRACK_LENGTH / 2);
+      raceScene.add(groundMesh);
+
+      // Jika Lintasan Pesisir, tambahkan laut biru di sisi kanan
+      if (tr.id === 'coastal') {
+        const oceanGeo = new THREE.PlaneGeometry(350, TRACK_LENGTH + 450);
+        oceanGeo.rotateX(-Math.PI / 2);
+        const oceanMat = new THREE.MeshStandardMaterial({ color: tr.water, roughness: 0.2, metalness: 0.6 });
+        const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+        oceanMesh.position.set(175, -2.35, TRACK_LENGTH / 2);
+        raceScene.add(oceanMesh);
+      }
+
+      // Material Jalan & Pembatas
+      const roadMat = new THREE.MeshStandardMaterial({
+        color: tr.road,
+        roughness: tr.id === 'arctic' ? 0.25 : 0.7,
+        metalness: tr.id === 'arctic' ? 0.35 : 0.1
+      });
+      const curbMatA = new THREE.MeshStandardMaterial({
+        color: tr.curbA,
+        emissive: tr.id === 'cybercity' ? tr.curbA : 0x000000,
+        emissiveIntensity: tr.id === 'cybercity' ? 0.6 : 0
+      });
+      const curbMatB = new THREE.MeshStandardMaterial({
+        color: tr.curbB,
+        emissive: tr.id === 'cybercity' ? tr.curbB : 0x000000,
+        emissiveIntensity: tr.id === 'cybercity' ? 0.6 : 0
+      });
+
+      const step = 12;
+      let segIndex = 0;
+      for (let z = -30; z <= TRACK_LENGTH + 60; z += step) {
+        segIndex++;
+        const cx = getTrackCurveX(z);
+        const cy = getTrackHeightY(z);
+        const nextX = getTrackCurveX(z + step);
+        const nextY = getTrackHeightY(z + step);
+
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.6, step + 1.2), roadMat);
+        seg.position.set((cx + nextX) / 2, (cy + nextY) / 2 - 0.3, z + step / 2);
+        seg.lookAt(nextX, nextY - 0.3, z + step);
+        raceScene.add(seg);
+
+        // Garis marka tengah jalan
+        if (segIndex % 2 === 0) {
+          const dash = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, 0.64, step * 0.55),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          dash.position.set((cx + nextX) / 2, (cy + nextY) / 2 - 0.28, z + step / 2);
+          dash.lookAt(nextX, nextY - 0.28, z + step);
+          raceScene.add(dash);
+        }
+
+        // Pembatas pinggir jalan bergantian warna
+        const activeCurbMat = segIndex % 2 === 0 ? curbMatA : curbMatB;
+        [-6.35, 6.35].forEach(offset => {
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, step + 0.5), activeCurbMat);
+          curb.position.set(cx + offset, cy + 0.18, z + step / 2);
+          raceScene.add(curb);
+        });
+
+        // Properti Lingkungan Khusus Setiap Lintasan (5 Tema Berbeda)
+        if (z % 36 === 0) {
+          buildTrackSceneryProp(tr.propType, cx, cy, z);
+        }
+      }
+
+      // Gerbang Checkpoint Kuis Bahasa Indonesia
+      checkpointGates = [];
+      const cpStep = TRACK_LENGTH / (appState.checkpointCount + 1);
+      const gateMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.45,
+        transparent: true,
+        opacity: 0.78
+      });
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, metalness: 0.4, roughness: 0.3 });
+
+      for (let i = 1; i <= appState.checkpointCount; i++) {
+        const cz = Math.round(cpStep * i);
+        const cx = getTrackCurveX(cz);
+        const cy = getTrackHeightY(cz);
+
+        const gateGroup = new THREE.Group();
+        const banner = new THREE.Mesh(new THREE.BoxGeometry(12.4, 3.8, 0.4), gateMat);
+        banner.position.set(0, 2.2, 0);
+        gateGroup.add(banner);
+
+        [-6.2, 6.2].forEach(px => {
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 4.9, 10), pillarMat);
+          pillar.position.set(px, 2.45, 0);
+          gateGroup.add(pillar);
+        });
+
+        gateGroup.position.set(cx, cy, cz);
+        raceScene.add(gateGroup);
+        checkpointGates.push({ index: i - 1, z: cz, passed: false });
+      }
+
+      // Garis Finis
+      const finishX = getTrackCurveX(TRACK_LENGTH);
+      const finishY = getTrackHeightY(TRACK_LENGTH);
+      const finishArch = new THREE.Mesh(
+        new THREE.BoxGeometry(13.5, 1.5, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a })
+      );
+      finishArch.position.set(finishX, finishY + 4.6, TRACK_LENGTH);
+      raceScene.add(finishArch);
+
+      // Spawn 3D Meshes HD untuk semua pemain
+      racerMeshes = {};
+      Object.values(appState.players).forEach(p => {
+        const mesh = createVehicleMesh3D(p.vehicleId);
+        const sprite = createNameSprite(p.name, p.id === appState.localPlayerId);
+        sprite.position.set(0, 2.65, 0);
+        mesh.add(sprite);
+
+        raceScene.add(mesh);
+        racerMeshes[p.id] = mesh;
+      });
+
+      window.addEventListener('resize', onRaceWindowResize);
+      startRaceLoop();
+    }
+
+    // Generator Objek Pemandangan 3D untuk 5 Lintasan Berbeda
+    function buildTrackSceneryProp(propType, cx, cy, z) {
+      if (propType === 'palm') {
+        // Pohon Kelapa Pesisir
+        [-11.5, 11.5].forEach(side => {
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.3, 0.48, 7.5, 8),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+          );
+          trunk.position.set(cx + side, cy + 1.5, z);
+          trunk.rotation.z = side < 0 ? -0.15 : 0.15;
+          raceScene.add(trunk);
+
+          const leaves = new THREE.Mesh(
+            new THREE.ConeGeometry(3.2, 2.2, 7),
+            new THREE.MeshStandardMaterial({ color: 0x15803d })
+          );
+          leaves.position.set(cx + side * 1.08, cy + 5.3, z);
+          raceScene.add(leaves);
+        });
+      } else if (propType === 'pine') {
+        // Hutan Pinus Pegunungan & Terowongan Kayu
+        [-12, 12].forEach(side => {
+          const pine = new THREE.Mesh(
+            new THREE.ConeGeometry(2.6, 7.2, 7),
+            new THREE.MeshStandardMaterial({ color: 0x14532d })
+          );
+          pine.position.set(cx + side, cy + 1.8, z);
+          raceScene.add(pine);
+        });
+        if (z > 0 && z % 108 === 0) {
+          const arch = new THREE.Mesh(
+            new THREE.TorusGeometry(7.3, 0.85, 8, 16, Math.PI),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+          );
+          arch.position.set(cx, cy, z);
+          raceScene.add(arch);
+        }
+      } else if (propType === 'skyscraper') {
+        // Gedung Pencakar Langit & Tiang Neon Kota Malam
+        [-14.5, 14.5].forEach((side, idx) => {
+          const h = 16 + ((z + idx * 17) % 18);
+          const bldg = new THREE.Mesh(
+            new THREE.BoxGeometry(7, h, 7),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
+          );
+          bldg.position.set(cx + side, cy + h / 2 - 2.5, z);
+          raceScene.add(bldg);
+
+          const neonStrip = new THREE.Mesh(
+            new THREE.BoxGeometry(7.2, 0.4, 7.2),
+            new THREE.MeshBasicMaterial({ color: idx === 0 ? 0x06b6d4 : 0xf43f5e })
+          );
+          neonStrip.position.set(cx + side, cy + h - 3.5, z);
+          raceScene.add(neonStrip);
+        });
+      } else if (propType === 'canyon') {
+        // Tebing Batu Merah & Kaktus Gurun
+        [-13.5, 13.5].forEach((side, idx) => {
+          const mesa = new THREE.Mesh(
+            new THREE.CylinderGeometry(3.5, 5.5, 12 + (idx * 4), 7),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.9 })
+          );
+          mesa.position.set(cx + side, cy + 3.5, z);
+          raceScene.add(mesa);
+        });
+      } else if (propType === 'ice') {
+        // Gunung Es Kristal & Pinus Salju Kutub
+        [-12.5, 12.5].forEach(side => {
+          const icePeak = new THREE.Mesh(
+            new THREE.ConeGeometry(3.2, 8.5, 6),
+            new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.4, roughness: 0.2 })
+          );
+          icePeak.position.set(cx + side, cy + 2.2, z);
+          raceScene.add(icePeak);
+        });
+      }
+    }
+
+    function createNameSprite(name, isMe) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = isMe ? 'rgba(190, 18, 60, 0.94)' : 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(14, 10, 228, 44, 22);
+      ctx.fill();
+
+      ctx.font = 'bold 22px Plus Jakarta Sans, sans-serif';
+      ctx.fillStyle = isMe ? '#fde047' : '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name.slice(0, 17), 128, 33);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(3.3, 0.82, 1);
+      return sprite;
+    }
+
+    function onRaceWindowResize() {
+      if (!raceRenderer || !raceCamera) return;
+      const container = document.getElementById('raceCanvasContainer');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      raceCamera.aspect = w / h;
+      raceCamera.updateProjectionMatrix();
+      raceRenderer.setSize(w, h);
+    }
+
+    // ==================== 13. GAME LOOP & KONTROL SISWA ====================
+    function setSteerInput(val) {
+      appState.steerInput = val;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!appState.raceActive || appState.activeQuizOpen) return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') appState.steerInput = -1;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') appState.steerInput = 1;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)) {
+        appState.steerInput = 0;
+      }
+    });
+
+    function startRaceLoop() {
+      let lastTime = performance.now();
+
+      const loop = (now) => {
+        if (document.getElementById('screenRace').classList.contains('hidden')) return;
+        raceAnimId = requestAnimationFrame(loop);
+
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (appState.raceActive) {
+          appState.elapsedSeconds = (now - appState.raceStartTime) / 1000;
+          updatePhysicsAndBots(dt);
+          updateHudAndLeaderboard();
+        }
+
+        syncMeshesAndCamera(dt);
+        raceRenderer.render(raceScene, raceCamera);
+      };
+
+      raceAnimId = requestAnimationFrame(loop);
+    }
+
+    function updatePhysicsAndBots(dt) {
+      const playersList = Object.values(appState.players);
+
+      if ((appState.role === 'student' || appState.role === 'demo') && appState.localPlayerId) {
+        const me = appState.players[appState.localPlayerId];
+        if (me && !me.finished) {
+          let targetSpeed = 42;
+          if (me.statusEffect === 'boost') targetSpeed = 69;
+          if (me.statusEffect === 'slow') targetSpeed = 20;
+          if (appState.activeQuizOpen) targetSpeed = 12;
+
+          me.speed += (targetSpeed - me.speed) * 4 * dt;
+          me.progress += me.speed * dt;
+
+          me.laneX += appState.steerInput * 11 * dt;
+          me.laneX = Math.max(-4.8, Math.min(4.8, me.laneX));
+
+          const nextCp = checkpointGates[appState.currentCheckpointIndex];
+          if (nextCp && !nextCp.passed && me.progress >= nextCp.z) {
+            nextCp.passed = true;
+            openCheckpointQuiz(appState.currentCheckpointIndex);
+          }
+
+          if (me.progress >= TRACK_LENGTH) {
+            me.progress = TRACK_LENGTH;
+            me.finished = true;
+            me.finishTime = appState.elapsedSeconds;
+            showBanner('🏁 GARIS FINIS! MENUNGGU PEMBALAP LAIN...', 'bg-emerald-600 text-white border-emerald-300');
+
+            if (appState.role === 'demo') {
+              setTimeout(() => showFinalResults(), 1500);
+            }
+          }
+        }
+      }
+
+      if (appState.role === 'teacher' || appState.role === 'demo') {
+        playersList.forEach((p, idx) => {
+          if (!p.isBot || p.finished) return;
+
+          const variation = Math.sin(appState.elapsedSeconds * 1.3 + idx) * 6;
+          const botSpeed = 38 + (idx % 4) * 2.5 + variation;
+          p.speed = botSpeed;
+          p.progress += botSpeed * dt;
+          p.laneX = Math.sin(appState.elapsedSeconds * 0.9 + idx * 1.7) * 3.5;
+
+          const cpStep = TRACK_LENGTH / (appState.checkpointCount + 1);
+          const expectedAnswered = Math.min(appState.checkpointCount, Math.floor(p.progress / cpStep));
+          if (p.correct + p.wrong < expectedAnswered) {
+            const isRight = Math.random() > 0.32;
+            if (isRight) {
+              p.correct++;
+              p.score += 100;
+              p.statusEffect = 'boost';
+            } else {
+              p.wrong++;
+              p.statusEffect = 'slow';
+            }
+          }
+
+          if (p.progress >= TRACK_LENGTH) {
+            p.progress = TRACK_LENGTH;
+            p.finished = true;
+            p.finishTime = appState.elapsedSeconds;
+          }
+        });
+
+        const allFinished = playersList.length > 0 && playersList.every(p => p.finished);
+        if (allFinished && appState.raceActive) {
+          finishRaceEarly();
+        }
+      }
+    }
+
+    function syncMeshesAndCamera(dt) {
+      const playersList = Object.values(appState.players);
+
+      playersList.forEach(p => {
+        const mesh = racerMeshes[p.id];
+        if (!mesh) return;
+
+        const z = p.progress;
+        const x = getTrackCurveX(z) + p.laneX;
+        const y = getTrackHeightY(z);
+
+        const aheadZ = z + 4;
+        const aheadX = getTrackCurveX(aheadZ) + p.laneX;
+        const aheadY = getTrackHeightY(aheadZ);
+
+        mesh.position.set(x, y, z);
+        mesh.lookAt(aheadX, aheadY, aheadZ);
+
+        // Animasi Roda Berputar, Suspensi & Api Turbo
+        if (mesh.userData) {
+          if (mesh.userData.wheels) {
+            mesh.userData.wheels.forEach(w => { w.rotation.x += (p.speed || 20) * dt * 0.45; });
+          }
+          if (mesh.userData.bodyGroup) {
+            mesh.userData.bodyGroup.position.y = Math.sin(appState.elapsedSeconds * 18 + z) * 0.03;
+          }
+          if (mesh.userData.turboFlame) {
+            const isBoosting = p.statusEffect === 'boost';
+            mesh.userData.turboFlame.visible = isBoosting;
+            if (isBoosting) {
+              mesh.userData.turboFlame.scale.setScalar(0.85 + Math.random() * 0.45);
+            }
+          }
+        }
+      });
+
+      if ((appState.role === 'student' || appState.role === 'demo') && appState.localPlayerId) {
+        const me = appState.players[appState.localPlayerId];
+        if (me) {
+          const z = me.progress;
+          const x = getTrackCurveX(z) + me.laneX;
+          const y = getTrackHeightY(z);
+
+          const camTargetPos = new THREE.Vector3(x, y + 4.3, z - 8.5);
+          raceCamera.position.lerp(camTargetPos, 0.18);
+          raceCamera.lookAt(getTrackCurveX(z + 14) + me.laneX * 0.5, getTrackHeightY(z + 14) + 1.2, z + 14);
+        }
+      } else if (appState.role === 'teacher') {
+        const sorted = [...playersList].sort((a, b) => b.progress - a.progress);
+        const leader = sorted[0];
+        if (leader) {
+          const z = leader.progress;
+          const x = getTrackCurveX(z);
+          const y = getTrackHeightY(z);
+
+          if (appState.teacherCamMode === 0) {
+            const desired = new THREE.Vector3(x + 4, y + 9.5, z - 15);
+            raceCamera.position.lerp(desired, 0.08);
+            raceCamera.lookAt(getTrackCurveX(z + 12), y + 1, z + 12);
+          } else {
+            const desired = new THREE.Vector3(x, y + 24, z - 24);
+            raceCamera.position.lerp(desired, 0.08);
+            raceCamera.lookAt(x, y, z + 10);
+          }
+        }
+      }
+    }
+
+    function cycleTeacherCamera() {
+      appState.teacherCamMode = (appState.teacherCamMode + 1) % 2;
+      document.getElementById('teacherCamModeText').textContent =
+        appState.teacherCamMode === 0 ? 'Kamera: Pemimpin' : 'Kamera: Udara Luas';
+    }
+
+    // ==================== 14. KUIS CHECKPOINT INTERAKTIF ====================
+    function openCheckpointQuiz(cpIndex) {
+      if (appState.activeQuizOpen) return;
+      appState.activeQuizOpen = true;
+      appState.steerInput = 0;
+
+      const qObj = appState.questions[cpIndex % appState.questions.length];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      document.getElementById('quizCheckpointTitle').textContent = `Checkpoint #${cpIndex + 1} dari ${appState.checkpointCount} — Jawab Benar = NITRO!`;
+      document.getElementById('quizQuestionText').textContent = qObj.q;
+
+      const optContainer = document.getElementById('quizOptionsContainer');
+      optContainer.innerHTML = qObj.options.map((opt, idx) => `
+        <button onclick="submitCheckpointAnswer(${idx}, ${qObj.correct})"
+          class="text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-sky-600 hover:bg-sky-50 active:scale-[0.99] transition flex items-start gap-3">
+          <span class="w-8 h-8 rounded-xl bg-slate-900 text-white font-display flex items-center justify-center shrink-0 text-sm">
+            ${letters[idx]}
+          </span>
+          <span class="text-xs sm:text-sm font-bold text-slate-800 pt-1 leading-snug">${escapeHtml(opt)}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('quizModalOverlay').classList.remove('hidden');
+
+      let timeLeft = appState.questionTimer;
+      const totalTime = appState.questionTimer;
+      document.getElementById('quizTimerText').textContent = `${timeLeft}s`;
+      document.getElementById('quizTimerBar').style.width = '100%';
+
+      if (appState.quizInterval) clearInterval(appState.quizInterval);
+      appState.quizInterval = setInterval(() => {
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          clearInterval(appState.quizInterval);
+          submitCheckpointAnswer(-1, qObj.correct);
+        } else {
+          document.getElementById('quizTimerText').textContent = `${Math.ceil(timeLeft)}s`;
+          document.getElementById('quizTimerBar').style.width = `${(timeLeft / totalTime) * 100}%`;
+        }
+      }, 100);
+    }
+
+    function submitCheckpointAnswer(selectedIndex, correctIndex) {
+      if (!appState.activeQuizOpen) return;
+      clearInterval(appState.quizInterval);
+      appState.activeQuizOpen = false;
+      appState.currentCheckpointIndex++;
+
+      document.getElementById('quizModalOverlay').classList.add('hidden');
+
+      const me = appState.players[appState.localPlayerId];
+      if (!me) return;
+
+      const nitroOverlay = document.getElementById('nitroOverlayEffect');
+
+      if (selectedIndex === correctIndex) {
+        me.correct++;
+        me.score += 100;
+        me.statusEffect = 'boost';
+        nitroOverlay.classList.remove('hidden');
+        showBanner('🔥 JAWABAN BENAR! TURBO NITRO AKTIF! 🔥', 'bg-gradient-to-r from-amber-500 to-orange-600 text-white border-yellow-200');
+        setTimeout(() => {
+          if (me.statusEffect === 'boost') me.statusEffect = 'normal';
+          nitroOverlay.classList.add('hidden');
+        }, 3500);
+      } else {
+        me.wrong++;
+        me.statusEffect = 'slow';
+        nitroOverlay.classList.add('hidden');
+        showBanner('⚠️ KURANG TEPAT! KENDARAAN MELAMBAT!', 'bg-rose-700 text-white border-rose-300 animate-shake');
+        setTimeout(() => {
+          if (me.statusEffect === 'slow') me.statusEffect = 'normal';
+        }, 3000);
+      }
+    }
+
+    function showBanner(text, classes) {
+      const el = document.getElementById('raceStatusBanner');
+      el.textContent = text;
+      el.className = `fixed top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-5 py-2.5 rounded-full font-display text-sm sm:text-lg tracking-wide shadow-2xl border-2 text-center ${classes}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // ==================== 15. SINKRONISASI REAL-TIME & HUD ====================
+    function startNetworkSyncLoop() {
+      if (syncTimerInterval) clearInterval(syncTimerInterval);
+      syncTimerInterval = setInterval(() => {
+        if (!appState.raceActive) return;
+
+        if (appState.role === 'student' && appState.localPlayerId) {
+          const me = appState.players[appState.localPlayerId];
+          if (!me) return;
+          const payload = {
+            type: 'STUDENT_TELEMETRY',
+            playerId: me.id,
+            progress: me.progress,
+            laneX: me.laneX,
+            speed: me.speed,
+            score: me.score,
+            correct: me.correct,
+            wrong: me.wrong,
+            finished: me.finished,
+            finishTime: me.finishTime,
+            statusEffect: me.statusEffect
+          };
+          if (appState.bc) appState.bc.postMessage(payload);
+          if (appState.hostConn && appState.hostConn.open) {
+            try { appState.hostConn.send(payload); } catch (e) {}
+          }
+        }
+
+        if (appState.role === 'teacher') {
+          broadcastToAllStudents({
+            type: 'WORLD_STATE',
+            players: appState.players
+          });
+        }
+      }, 120);
+    }
+
+    function updateHudAndLeaderboard() {
+      const list = Object.values(appState.players).sort((a, b) => {
+        if (a.finished && b.finished) return a.finishTime - b.finishTime;
+        if (a.finished) return -1;
+        if (b.finished) return 1;
+        return b.progress - a.progress;
+      });
+
+      const mins = String(Math.floor(appState.elapsedSeconds / 60)).padStart(2, '0');
+      const secs = String(Math.floor(appState.elapsedSeconds % 60)).padStart(2, '0');
+      document.getElementById('hudTimerLabel').textContent = `${mins}:${secs}`;
+
+      const focusPlayer = (appState.role === 'student' || appState.role === 'demo')
+        ? appState.players[appState.localPlayerId]
+        : list[0];
+
+      if (focusPlayer) {
+        const pct = Math.max(0, Math.min(100, Math.round((focusPlayer.progress / TRACK_LENGTH) * 100)));
+        document.getElementById('hudProgressBar').style.width = `${pct}%`;
+        document.getElementById('hudProgressLabel').textContent = `Jarak: ${pct}%`;
+        document.getElementById('hudCheckpointLabel').textContent =
+          `Checkpoint: ${appState.currentCheckpointIndex} / ${appState.checkpointCount}`;
+
+        if (appState.role !== 'teacher') {
+          const myRank = list.findIndex(p => p.id === appState.localPlayerId) + 1;
+          document.getElementById('hudStudentRank').textContent = `#${myRank}`;
+          document.getElementById('hudStudentScore').textContent = focusPlayer.score;
+          document.getElementById('hudSpeedKmh').textContent = Math.round(focusPlayer.speed * 3.1);
+        }
+      }
+
+      document.getElementById('leaderboardTotalRacers').textContent = `${list.length} Pembalap`;
+      const lbContainer = document.getElementById('liveLeaderboardList');
+      lbContainer.innerHTML = list.slice(0, 12).map((p, idx) => {
+        const v = VEHICLES[p.vehicleId] || VEHICLES[0];
+        const isMe = p.id === appState.localPlayerId;
+        const pct = Math.max(0, Math.min(100, Math.round((p.progress / TRACK_LENGTH) * 100)));
+        return `
+          <div class="flex items-center justify-between px-2 py-1 rounded-xl ${isMe ? 'bg-rose-100 border border-rose-300 font-extrabold' : 'bg-slate-50'}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-4 text-[10px] font-black ${idx < 3 ? 'text-amber-600' : 'text-slate-400'}">${idx + 1}</span>
+              <span>${v.icon}</span>
+              <span class="truncate text-[11px] text-slate-800">${escapeHtml(p.name)}</span>
+            </div>
+            <span class="text-[10px] font-extrabold text-sky-700 ml-1">${p.finished ? '🏁' : pct + '%'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function stopRaceEngine() {
+      appState.raceActive = false;
+      if (raceAnimId) cancelAnimationFrame(raceAnimId);
+      if (syncTimerInterval) clearInterval(syncTimerInterval);
+      if (appState.quizInterval) clearInterval(appState.quizInterval);
+      window.removeEventListener('resize', onRaceWindowResize);
+      document.getElementById('nitroOverlayEffect').classList.add('hidden');
+    }
+
+    function finishRaceEarly() {
+      Object.values(appState.players).forEach(p => {
+        if (!p.finished) {
+          p.finishTime = appState.elapsedSeconds;
+        }
+      });
+
+      if (appState.role === 'teacher') {
+        broadcastToAllStudents({
+          type: 'END_RACE',
+          players: appState.players
+        });
+      }
+      showFinalResults();
+    }
+
+    // ==================== 16. PODIUM & REKAP PENILAIAN (PDF & EXCEL SIAP PRINT) ====================
+    function computeRankedResults() {
+      const list = Object.values(appState.players).map(p => {
+        const totalAnswered = p.correct + p.wrong;
+        const accuracy = totalAnswered > 0 ? Math.round((p.correct / totalAnswered) * 100) : 0;
+        const distanceRatio = Math.max(0, Math.min(1, p.progress / TRACK_LENGTH));
+        const rawGrade = Math.round((accuracy * 0.8) + (distanceRatio * 20));
+        const finalGrade = Math.min(100, Math.max(0, rawGrade));
+
+        return {
+          ...p,
+          studentClass: p.studentClass || '-',
+          totalAnswered,
+          accuracy,
+          finalGrade,
+          vehicleName: (VEHICLES[p.vehicleId] || VEHICLES[0]).name,
+          vehicleIcon: (VEHICLES[p.vehicleId] || VEHICLES[0]).icon,
+          formattedTime: p.finishTime ? `${p.finishTime.toFixed(1)} dtk` : 'Belum Finis'
+        };
+      });
+
+      list.sort((a, b) => {
+        if (b.finalGrade !== a.finalGrade) return b.finalGrade - a.finalGrade;
+        if (b.progress !== a.progress) return b.progress - a.progress;
+        return (a.finishTime || 9999) - (b.finishTime || 9999);
+      });
+
+      return list;
+    }
+
+    function showFinalResults() {
+      stopRaceEngine();
+      showScreen('screenResults');
+
+      const ranked = computeRankedResults();
+      const tr = getSelectedTrack();
+      const todayStr = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+      document.getElementById('resultsDateBadge').textContent = `📅 ${todayStr}`;
+      document.getElementById('resultsSubtitle').textContent = `Guru Bahasa Indonesia: ${TEACHER_INFO.name} • Lintasan: ${tr.name} • Materi: ${appState.materialTitle}`;
+
+      const podiumOrder = [
+        { idx: 1, medal: '🥈', label: 'JUARA 2', height: 'h-32', bg: 'bg-slate-700/80 border-slate-400' },
+        { idx: 0, medal: '🥇', label: 'JUARA 1', height: 'h-40', bg: 'bg-gradient-to-b from-amber-500 to-amber-700 border-yellow-300' },
+        { idx: 2, medal: '🥉', label: 'JUARA 3', height: 'h-28', bg: 'bg-orange-800/80 border-orange-400' }
+      ];
+
+      const podiumEl = document.getElementById('podiumContainer');
+      podiumEl.innerHTML = podiumOrder.map(slot => {
+        const p = ranked[slot.idx];
+        if (!p) return `<div class="hidden md:block"></div>`;
+        return `
+          <div class="flex flex-col items-center text-center ${slot.idx === 0 ? 'order-first md:order-none' : ''}">
+            <div class="text-4xl mb-1">${p.vehicleIcon}</div>
+            <p class="font-extrabold text-sm sm:text-base text-white truncate max-w-[180px]">${escapeHtml(p.name)}</p>
+            <p class="text-[11px] text-amber-200 mb-2">Nilai: <strong>${p.finalGrade}</strong> (${p.correct} Benar)</p>
+            <div class="w-full ${slot.height} ${slot.bg} border-2 rounded-t-3xl flex flex-col items-center justify-center p-3 shadow-xl">
+              <span class="text-3xl">${slot.medal}</span>
+              <span class="font-display text-lg tracking-wider text-white mt-1">${slot.label}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const tbody = document.getElementById('resultsTableBody');
+      tbody.innerHTML = ranked.map((p, idx) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3 px-3 font-extrabold text-slate-900">#${idx + 1}</td>
+          <td class="py-3 px-3 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+          <td class="py-3 px-3 font-semibold text-slate-600">${escapeHtml(p.studentClass)}</td>
+          <td class="py-3 px-3 text-slate-600">${p.vehicleIcon} ${p.vehicleName}</td>
+          <td class="py-3 px-3 text-center font-semibold">${p.totalAnswered} / ${appState.checkpointCount}</td>
+          <td class="py-3 px-3 text-center font-extrabold text-emerald-600">${p.correct}</td>
+          <td class="py-3 px-3 text-center font-extrabold text-rose-600">${p.wrong}</td>
+          <td class="py-3 px-3 text-center font-bold">${p.accuracy}%</td>
+          <td class="py-3 px-3 text-center text-slate-500">${p.formattedTime}</td>
+          <td class="py-3 px-3 text-center font-display text-base bg-amber-50/70 text-amber-900">${p.finalGrade}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportResultsToExcel() {
+      try {
+        const ranked = computeRankedResults();
+        const tr = getSelectedTrack();
+        const today = new Date().toLocaleDateString('id-ID');
+
+        const sheetData = [
+          ['REKAPITULASI NILAI EVALUASI PEMBELAJARAN BAHASA INDONESIA'],
+          [`Aplikasi: ABE RACE | Guru Pengampu: ${TEACHER_INFO.name}`],
+          [`Materi: ${appState.materialTitle}`, '', `Lintasan: ${tr.name}`, '', `Tanggal: ${today}`],
+          [],
+          ['Peringkat', 'Nama Siswa', 'Kelas', 'Kendaraan 3D', 'Soal Dijawab', 'Jawaban Benar', 'Jawaban Salah', 'Akurasi (%)', 'Waktu Tempuh', 'Nilai Akhir (0-100)']
+        ];
+
+        ranked.forEach((p, idx) => {
+          sheetData.push([
+            idx + 1,
+            p.name,
+            p.studentClass,
+            p.vehicleName,
+            `${p.totalAnswered}/${appState.checkpointCount}`,
+            p.correct,
+            p.wrong,
+            `${p.accuracy}%`,
+            p.formattedTime,
+            p.finalGrade
+          ]);
+        });
+
+        sheetData.push([]);
+        sheetData.push(['', '', '', '', '', '', '', 'Guru Bahasa Indonesia,']);
+        sheetData.push([]);
+        sheetData.push([]);
+        sheetData.push(['', '', '', '', '', '', '', TEACHER_INFO.name]);
+
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+        ws['!cols'] = [
+          { wch: 11 }, { wch: 24 }, { wch: 10 }, { wch: 22 }, { wch: 14 },
+          { wch: 15 }, { wch: 15 }, { wch: 13 }, { wch: 15 }, { wch: 18 }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Rekap Nilai ABE RACE');
+        XLSX.writeFile(wb, `Rekap_Nilai_ABE_RACE_${Date.now()}.xlsx`);
+        showToast('File Excel (.xlsx) berhasil diunduh!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal mengekspor file Excel.', 'error');
+      }
+    }
+
+    function exportResultsToPDF() {
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const ranked = computeRankedResults();
+        const tr = getSelectedTrack();
+        const today = new Date().toLocaleDateString('id-ID', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+
+        // Kop Laporan Resmi
+        doc.setFillColor(190, 18, 60);
+        doc.rect(14, 12, 182, 18, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(14);
+        doc.setFont('helvetica', 'bold');
+        doc.text('ABE RACE — LAPORAN HASIL EVALUASI PEMBELAJARAN', 105, 20, { align: 'center' });
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Mata Pelajaran: ${TEACHER_INFO.subject} • Guru Pengampu: ${TEACHER_INFO.name}`, 105, 26, { align: 'center' });
+
+        // Metadata
+        doc.setTextColor(30, 41, 59);
+        doc.setFontSize(10);
+        doc.text(`Guru Pengampu  : ${TEACHER_INFO.name}`, 14, 38);
+        doc.text(`Materi Ajar        : ${appState.materialTitle}`, 14, 44);
+        doc.text(`Lintasan Balap   : ${tr.name} (Room: ${appState.roomCode})`, 14, 50);
+        doc.text(`Hari / Tanggal   : ${today}`, 14, 56);
+
+        const tableRows = ranked.map((p, idx) => [
+          idx + 1,
+          p.name,
+          p.studentClass,
+          p.vehicleName,
+          `${p.totalAnswered}/${appState.checkpointCount}`,
+          p.correct,
+          p.wrong,
+          `${p.accuracy}%`,
+          p.finalGrade
+        ]);
+
+        doc.autoTable({
+          startY: 62,
+          head: [['No', 'Nama Siswa', 'Kelas', 'Kendaraan 3D', 'Dijawab', 'Benar', 'Salah', 'Akurasi', 'Nilai']],
+          body: tableRows,
+          theme: 'grid',
+          headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold', halign: 'center' },
+          styles: { fontSize: 8.5, cellPadding: 2.3 },
+          columnStyles: {
+            0: { halign: 'center', cellWidth: 9 },
+            1: { halign: 'left', cellWidth: 42 },
+            2: { halign: 'center', cellWidth: 16 },
+            3: { halign: 'left', cellWidth: 38 },
+            4: { halign: 'center', cellWidth: 16 },
+            5: { halign: 'center', cellWidth: 14 },
+            6: { halign: 'center', cellWidth: 14 },
+            7: { halign: 'center', cellWidth: 16 },
+            8: { halign: 'center', cellWidth: 17, fontStyle: 'bold' }
+          }
+        });
+
+        // Kolom Tanda Tangan Abdul Harun, S.Pd
+        const finalY = doc.lastAutoTable.finalY + 15;
+        if (finalY < 260) {
+          doc.setFontSize(10);
+          doc.setFont('helvetica', 'normal');
+          doc.text('Mengetahui,', 135, finalY);
+          doc.text('Guru Bahasa Indonesia,', 135, finalY + 5);
+          doc.setFont('helvetica', 'bold');
+          doc.text(TEACHER_INFO.name, 135, finalY + 26);
+        }
+
+        doc.save(`Laporan_Nilai_ABE_RACE_${Date.now()}.pdf`);
+        showToast('Laporan PDF siap print berhasil diunduh!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat dokumen PDF.', 'error');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
