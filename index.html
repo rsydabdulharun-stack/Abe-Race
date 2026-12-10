@@ -1872,3 +1872,50 @@ function exportResultsToPDF() {
 </script>
 
 
+<!-- ===== PERBAIKAN GERAKAN PATAH-PATAH ===== -->
+<script>
+(() => {
+  const TUNDA = 450;            // tampilan siswa lain ditunda 0,45 detik agar mulus
+  const jejak = new Map();
+
+  // Kirim posisi lebih sering
+  const syncKirimLama = startNetworkSyncLoop;
+  startNetworkSyncLoop = function () {
+    const asli = window.setInterval;
+    window.setInterval = f => asli.call(window, f, appState.role === 'student' ? 200 : 300);
+    try { syncKirimLama(); } finally { window.setInterval = asli; }
+  };
+
+  // Gerakan di antara dua kiriman diisi sedikit demi sedikit
+  const gambarLama = syncMeshesAndCamera;
+  syncMeshesAndCamera = function (dt) {
+    const kini = performance.now(), t = kini - TUNDA, pulihkan = [];
+    Object.values(appState.players).forEach(p => {
+      if (isAuth(p)) return;
+      let h = jejak.get(p.id), akhir = h && h[h.length - 1];
+      if (!h || p.progress < akhir.z - 50) { h = []; akhir = null; jejak.set(p.id, h); }
+      if (!akhir || p.progress !== akhir.z || p.laneX !== akhir.x || p.airY !== akhir.air) {
+        if (akhir && kini - akhir.t > 800) h.push({ ...akhir, t: kini - 300 });
+        h.push({ t: kini, z: p.progress, x: p.laneX, air: p.airY || 0 });
+        while (h.length > 12) h.shift();
+      }
+      const i = h.findIndex(s => s.t > t);
+      let a, b, k;
+      if (i === 0) { a = b = h[0]; k = 0; }
+      else if (i > 0) { a = h[i - 1]; b = h[i]; k = (t - a.t) / (b.t - a.t); }
+      else {                    // kiriman terlambat: teruskan gerakan sebentar
+        b = h[h.length - 1]; a = h[h.length - 2] || b;
+        k = a === b ? 0 : 1 + Math.min(t - b.t, 300) / (b.t - a.t);
+      }
+      const antara = n => a[n] + (b[n] - a[n]) * k;
+      pulihkan.push([p, p.progress, p.laneX, p.airY]);
+      p.progress = antara('z'); p.laneX = a.x + (b.x - a.x) * Math.min(k, 1); p.airY = Math.max(0, a.air + (b.air - a.air) * Math.min(k, 1));
+      if (dmap[p.id]) dmap[p.id].z = p.progress;
+    });
+    gambarLama(dt);
+    pulihkan.forEach(([p, z, x, air]) => { p.progress = z; p.laneX = x; p.airY = air; });
+  };
+})();
+</script>
+
+
