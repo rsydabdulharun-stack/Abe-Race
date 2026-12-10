@@ -1770,3 +1770,105 @@ function exportResultsToPDF() {
 })();
 </script>
 
+
+
+
+
+<!-- ===== PERBAIKAN SAMBUNGAN GURU-SISWA ===== -->
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
+<script>
+(() => {
+  const SERVER = 'wss://broker.emqx.io:8084/mqtt';
+  let klien = null, ulang = null, batas = null;
+  const topik = arah => `aberace-harun/${appState.roomCode}/${arah}`;
+  const kirim = (arah, data) => {
+    if (klien && klien.connected) klien.publish(topik(arah), JSON.stringify(data), { qos: /WORLD|TELEMETRY/.test(data.type) ? 0 : 1 });
+  };
+  const bersihLama = cleanupNetwork;
+  cleanupNetwork = function () {
+    clearInterval(ulang); clearTimeout(batas);
+    if (klien) { klien.end(true); klien = null; }
+    bersihLama();
+  };
+  function sambung(dengar, saatTerhubung, terima) {
+    if (!window.mqtt) { showToast('Komponen sambungan gagal dimuat. Cek internet lalu muat ulang.', 'error'); return false; }
+    klien = mqtt.connect(SERVER, { connectTimeout: 10000, reconnectPeriod: 2000 });
+    const c = klien, t = topik(dengar);
+    c.on('connect', () => c.subscribe(t, { qos: 1 }, err => { if (!err) saatTerhubung(); }));
+    c.on('message', (_, isi) => { if (c !== klien) return; let m; try { m = JSON.parse(isi.toString()); } catch (e) { return; } terima(m); });
+    return true;
+  }
+
+  // GURU
+  const guruLama = openTeacherSetup;
+  openTeacherSetup = function () {
+    guruLama();
+    // matikan sambungan lama
+    if (appState.peer) { appState.peer.destroy(); appState.peer = null; }
+    if (appState.bc) { appState.bc.close(); appState.bc = null; }
+    sambung('guru',
+      () => showToast(`Room ${appState.roomCode} aktif. Siswa boleh bergabung.`, 'success'),
+      m => {
+        if (m.type === 'JOIN_REQUEST' && !document.getElementById('screenTeacherLobby').offsetParent) {
+          kirim('siswa', { type: 'SUDAH_MULAI', to: m.playerId }); return;
+        }
+        handleHostIncomingMessage(m, { send: balas => kirim('siswa', { ...balas, to: m.playerId }) });
+      });
+  };
+  broadcastToAllStudents = data => kirim('siswa', data);
+
+  // SISWA
+  studentJoinRoom = function () {
+    const val = id => document.getElementById(id).value.trim();
+    const code = val('inputRoomCode').toUpperCase(), name = val('inputStudentName'), cls = val('inputStudentClass') || 'VIII';
+    if (code.length < 4 || !name) { showToast('Isi Kode Room dan nama.', 'warning'); return; }
+    cleanupNetwork(); appState.roomCode = code;
+    const id = appState.localPlayerId;
+    const join = { type: 'JOIN_REQUEST', playerId: id, name, studentClass: cls, vehicleId: appState.selectedVehicleId };
+    appState.players = { [id]: newPlayer(id, name, cls, appState.selectedVehicleId, false, 0) };
+    const tombol = document.getElementById('btnJoinRoom'), kotak = document.getElementById('studentWaitingOverlay');
+    const status = t => kotak.querySelector('div span:last-child').textContent = t;
+    const gagal = pesan => { cleanupNetwork(); tombol.classList.remove('hidden'); kotak.classList.add('hidden'); showToast(pesan, 'error'); };
+    tombol.classList.add('hidden'); kotak.classList.remove('hidden'); status('Menghubungkan ke server...');
+    let masuk = false;
+    const ok = sambung('siswa',
+      () => {
+        if (masuk) return;
+        status('Mencari room guru...'); kirim('guru', join);
+        clearInterval(ulang); ulang = setInterval(() => kirim('guru', join), 3000);
+      },
+      m => {
+        if (m.to && m.to !== id) return;
+        if (m.type === 'SUDAH_MULAI') { if (!masuk) gagal('Balapan sudah berjalan. Tunggu room berikutnya.'); return; }
+        if (m.type === 'ROOM_FULL') { gagal('Room penuh (maks. 35).'); return; }
+        if (!masuk) {
+          if (!m.players || !m.players[id]) return;
+          masuk = true; clearInterval(ulang); clearTimeout(batas); status('Terhubung! Menunggu guru memulai...');
+        }
+        if (m.type === 'START_RACE' && !document.getElementById('screenRace').classList.contains('hidden')) return;
+        handleStudentIncomingMessage(m);
+      });
+    if (!ok) { tombol.classList.remove('hidden'); kotak.classList.add('hidden'); return; }
+    batas = setTimeout(() => gagal(klien && klien.connected
+      ? 'Room tidak ditemukan. Cek kode dan pastikan panel guru terbuka.'
+      : 'Server tidak terjangkau. Cek internet atau ganti jaringan.'), 25000);
+  };
+
+  // Kirim posisi lebih jarang agar server tidak kewalahan
+  startNetworkSyncLoop = function () {
+    clearInterval(syncTimerInterval);
+    syncTimerInterval = setInterval(() => {
+      if (!appState.raceActive) return;
+      if (appState.role === 'teacher') kirim('siswa', { type: 'WORLD_STATE', players: appState.players });
+      const me = appState.players[appState.localPlayerId];
+      if (appState.role === 'student' && me) {
+        const data = { type: 'STUDENT_TELEMETRY', playerId: me.id };
+        TELEMETRY_KEYS.forEach(k => data[k] = me[k]);
+        kirim('guru', data);
+      }
+    }, 400);
+  };
+})();
+</script>
+
+
